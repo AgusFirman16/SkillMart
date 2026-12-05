@@ -17,10 +17,15 @@ export default function CatalogPage({ user, onRequireLogin, onOrderSuccess }) {
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState({ type: '', text: '' });
 
-  // Full detail view state (Gambar 4 Proposal)
+  // Full detail view state
   const [detailService, setDetailService] = useState(null);
   const [serviceReviews, setServiceReviews] = useState([]);
-  const [orderForm, setOrderForm] = useState({ requirementDescription: '', scheduledDate: '' });
+  const [orderForm, setOrderForm] = useState({
+    requirementDescription: '',
+    scheduledDate: '',
+    paymentMethod: 'QRIS SkillMart',
+    payNow: true,
+  });
 
   // Add / Edit Service Modal
   const [showServiceModal, setShowServiceModal] = useState(false);
@@ -72,7 +77,12 @@ export default function CatalogPage({ user, onRequireLogin, onOrderSuccess }) {
 
   const openDetail = async (svc) => {
     setDetailService(svc);
-    setOrderForm({ requirementDescription: '', scheduledDate: '' });
+    setOrderForm({
+      requirementDescription: '',
+      scheduledDate: '',
+      paymentMethod: 'QRIS SkillMart',
+      payNow: true,
+    });
     window.scrollTo({ top: 0, behavior: 'smooth' });
     try {
       const [fullSvc, revs] = await Promise.all([
@@ -92,14 +102,23 @@ export default function CatalogPage({ user, onRequireLogin, onOrderSuccess }) {
       onRequireLogin();
       return;
     }
+
+    const providerId = detailService.provider?._id || detailService.provider;
+    if (providerId === user._id) {
+      setMsg({ type: 'error', text: 'Penyedia jasa tidak dapat memesan layanan jasanya sendiri!' });
+      return;
+    }
+
     try {
       await api.createOrder({
         serviceId: detailService._id,
         requirementDescription: orderForm.requirementDescription,
         scheduledDate: orderForm.scheduledDate,
+        paymentMethod: orderForm.paymentMethod,
+        payNow: orderForm.payNow,
       });
       setDetailService(null);
-      setMsg({ type: 'success', text: 'Pesanan berhasil diajukan! Membuka halaman Pesanan Saya...' });
+      setMsg({ type: 'success', text: 'Pesanan & pembayaran via SkillMart berhasil dibuat!' });
       onOrderSuccess();
     } catch (err) {
       setMsg({ type: 'error', text: err.message });
@@ -186,7 +205,6 @@ export default function CatalogPage({ user, onRequireLogin, onOrderSuccess }) {
 
   const formatRp = (val) => `Rp${Number(val || 0).toLocaleString('id-ID')}`;
 
-  // Apply client-side price & rating filters
   const filteredServices = services.filter((s) => {
     if (priceFilter === 'low' && s.price >= 100000) return false;
     if (priceFilter === 'mid' && (s.price < 100000 || s.price > 500000)) return false;
@@ -195,11 +213,24 @@ export default function CatalogPage({ user, onRequireLogin, onOrderSuccess }) {
     return true;
   });
 
-  // If viewing detail page (Gambar 4 Proposal)
   if (detailService) {
     const media = resolveServiceMedia(detailService);
+    const providerId = detailService.provider?._id || detailService.provider;
+    const isOwnService = user && providerId === user._id;
+    const isProviderPremium = Boolean(detailService.provider?.isPremium);
+    const basePrice = Number(detailService.price || 0);
+    const feeRate = isProviderPremium ? 5 : 10;
+    const platformFee = Math.round((basePrice * feeRate) / 100);
+    const totalPay = basePrice + platformFee;
+
     return (
       <div className="container">
+        {msg.text && (
+          <div className={`alert ${msg.type === 'error' ? 'alert-error' : 'alert-success'}`}>
+            {msg.text}
+          </div>
+        )}
+
         <div style={{ marginBottom: 14, fontSize: '0.9rem' }}>
           <button
             onClick={() => setDetailService(null)}
@@ -210,13 +241,20 @@ export default function CatalogPage({ user, onRequireLogin, onOrderSuccess }) {
           <span className="muted"> / {detailService.category?.name || 'Layanan'} / {detailService.title}</span>
         </div>
 
-        <span className="badge badge-maroon">{detailService.category?.name || 'Layanan Profesional'}</span>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <span className="badge badge-maroon">{detailService.category?.name || 'Layanan Profesional'}</span>
+          {isProviderPremium && (
+            <span className="badge" style={{ background: '#fef3c7', color: '#b45309', border: '1px solid #f59e0b' }}>
+              ★ PENYEDIA PREMIUM (PRO)
+            </span>
+          )}
+        </div>
+
         <h1 style={{ fontSize: '2rem', fontWeight: 800, marginTop: 6 }}>{detailService.title}</h1>
         <p className="muted" style={{ marginTop: 4 }}>
           ★ <strong>{detailService.ratingAverage || '5.0'}</strong> ({detailService.totalReviews || serviceReviews.length} ulasan) • Estimasi {detailService.estimatedDays}
         </p>
 
-        {/* Photo Gallery (Gambar 4 Proposal) */}
         <div className="detail-gallery-grid">
           <img src={media.main} alt={detailService.title} className="detail-main-img" />
           <div className="detail-side-imgs">
@@ -232,7 +270,7 @@ export default function CatalogPage({ user, onRequireLogin, onOrderSuccess }) {
               <p style={{ color: '#374151', lineHeight: 1.65 }}>{detailService.description}</p>
               <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginTop: 16, paddingTop: 14, borderTop: '1px solid #e5e0d8', fontSize: '0.88rem' }}>
                 <div>⏱ <strong>Estimasi pengerjaan:</strong> {detailService.estimatedDays}</div>
-                <div>🔄 <strong>Garansi:</strong> Revisi &amp; Konsultasi</div>
+                <div>🛡️ <strong>Pembayaran Aman:</strong> Escrow SkillMart</div>
                 <div>✅ <strong>Status:</strong> Tersedia</div>
               </div>
             </div>
@@ -246,8 +284,11 @@ export default function CatalogPage({ user, onRequireLogin, onOrderSuccess }) {
                   style={{ width: 56, height: 56, borderRadius: '50%' }}
                 />
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 700, fontSize: '1.05rem' }}>
-                    {detailService.provider?.name || 'Penyedia Jasa SkillMart'} <span style={{ color: '#15803d' }}>✔</span>
+                  <div style={{ fontWeight: 700, fontSize: '1.05rem', display: 'flex', alignItems: 'center', gap: 8 }}>
+                    {detailService.provider?.name || 'Penyedia Jasa SkillMart'}
+                    {isProviderPremium && (
+                      <span className="badge" style={{ background: '#fef3c7', color: '#b45309' }}>★ PRO</span>
+                    )}
                   </div>
                   <div className="muted">{detailService.provider?.bio || 'Spesialis & Praktisi Berpengalaman'}</div>
                   <div style={{ fontSize: '0.84rem', marginTop: 4 }}>
@@ -272,7 +313,7 @@ export default function CatalogPage({ user, onRequireLogin, onOrderSuccess }) {
                 </span>
               </div>
               {serviceReviews.length === 0 ? (
-                <p className="muted">Belum ada ulasan untuk layanan ini. Jadilah pelanggan pertama yang memesan!</p>
+                <p className="muted">Belum ada ulasan untuk layanan ini.</p>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                   {serviceReviews.map((rev) => (
@@ -292,41 +333,84 @@ export default function CatalogPage({ user, onRequireLogin, onOrderSuccess }) {
             </div>
           </div>
 
-          {/* Right Sticky Booking Form (Gambar 4 Proposal) */}
+          {/* Right Sticky Booking & SkillMart Payment Form */}
           <div className="card card-padded" style={{ position: 'sticky', top: 88 }}>
-            <span className="muted" style={{ fontSize: '0.8rem' }}>Mulai dari</span>
-            <div className="price" style={{ fontSize: '1.65rem', marginBottom: 4 }}>{formatRp(detailService.price)}</div>
-            <p className="muted" style={{ fontSize: '0.82rem', marginBottom: 16 }}>
-              Harga transparan sesuai ruang lingkup pekerjaan.
-            </p>
+            <span className="muted" style={{ fontSize: '0.8rem' }}>Rincian Pembayaran SkillMart</span>
+            <div className="price" style={{ fontSize: '1.6rem', marginBottom: 8 }}>{formatRp(totalPay)}</div>
 
-            <h3 style={{ fontSize: '1rem', marginBottom: 10 }}>Ceritakan kebutuhanmu</h3>
-            <form onSubmit={handleOrderSubmit}>
-              <div className="form-group">
-                <label className="form-label">Deskripsi kebutuhan</label>
-                <textarea
-                  className="input"
-                  rows={4}
-                  required
-                  placeholder="Contoh: Saya membutuhkan analisa teknikal & fundamental atau pembuatan fitur..."
-                  value={orderForm.requirementDescription}
-                  onChange={(e) => setOrderForm({ ...orderForm, requirementDescription: e.target.value })}
-                />
+            <div style={{ background: '#faf8f5', padding: 12, borderRadius: 10, border: '1px solid #e5e0d8', fontSize: '0.84rem', marginBottom: 14 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                <span>Harga Layanan Jasa:</span>
+                <strong>{formatRp(basePrice)}</strong>
               </div>
-              <div className="form-group">
-                <label className="form-label">Jadwal yang diharapkan</label>
-                <input
-                  type="date"
-                  className="input"
-                  required
-                  value={orderForm.scheduledDate}
-                  onChange={(e) => setOrderForm({ ...orderForm, scheduledDate: e.target.value })}
-                />
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4, color: '#7a1c24' }}>
+                <span>Biaya Layanan SkillMart ({feeRate}%):</span>
+                <strong>+{formatRp(platformFee)}</strong>
               </div>
-              <button type="submit" className="btn btn-primary" style={{ width: '100%', padding: 12 }}>
-                {user ? '🚀 Ajukan Pesanan' : 'Masuk untuk Memesan'}
-              </button>
-            </form>
+              <hr style={{ border: 'none', borderTop: '1px dashed #d6d3cd', margin: '6px 0' }} />
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.92rem' }}>
+                <strong>Total Bayar via SkillMart:</strong>
+                <strong style={{ color: '#7a1c24' }}>{formatRp(totalPay)}</strong>
+              </div>
+            </div>
+
+            {/* REVISI DOSEN NO. 1: Blokir jika penyedia melihat jasanya sendiri */}
+            {isOwnService ? (
+              <div className="alert alert-error" style={{ marginBottom: 0 }}>
+                <strong>🔒 Jasa Milik Anda Sendiri</strong>
+                <p style={{ fontSize: '0.83rem', marginTop: 4 }}>
+                  Sesuai aturan platform SkillMart, penyedia jasa tidak dapat memesan layanan jasanya sendiri. Silakan gunakan akun pelanggan lain untuk memesan.
+                </p>
+              </div>
+            ) : (
+              <form onSubmit={handleOrderSubmit}>
+                <div className="form-group">
+                  <label className="form-label">Deskripsi kebutuhan</label>
+                  <textarea
+                    className="input"
+                    rows={3}
+                    required
+                    placeholder="Jelaskan detail pekerjaan yang dibutuhkan..."
+                    value={orderForm.requirementDescription}
+                    onChange={(e) => setOrderForm({ ...orderForm, requirementDescription: e.target.value })}
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Jadwal yang diharapkan</label>
+                  <input
+                    type="date"
+                    className="input"
+                    required
+                    value={orderForm.scheduledDate}
+                    onChange={(e) => setOrderForm({ ...orderForm, scheduledDate: e.target.value })}
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Metode Pembayaran SkillMart</label>
+                  <select
+                    className="input"
+                    value={orderForm.paymentMethod}
+                    onChange={(e) => setOrderForm({ ...orderForm, paymentMethod: e.target.value })}
+                  >
+                    <option value="QRIS SkillMart">QRIS SkillMart (Otomatis)</option>
+                    <option value="Virtual Account Bank">Virtual Account Bank (BCA/Mandiri/BRI)</option>
+                    <option value="E-Wallet SkillPay">E-Wallet SkillPay (GoPay/OVO/DANA)</option>
+                  </select>
+                </div>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.84rem', marginBottom: 14, cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={orderForm.payNow}
+                    onChange={(e) => setOrderForm({ ...orderForm, payNow: e.target.checked })}
+                  />
+                  Bayar langsung sekarang ke Escrow SkillMart
+                </label>
+
+                <button type="submit" className="btn btn-primary" style={{ width: '100%', padding: 12 }}>
+                  {user ? `💳 Bayar & Pesan (${formatRp(totalPay)})` : 'Masuk untuk Memesan'}
+                </button>
+              </form>
+            )}
           </div>
         </div>
       </div>
@@ -335,13 +419,12 @@ export default function CatalogPage({ user, onRequireLogin, onOrderSuccess }) {
 
   return (
     <>
-      {/* Maroon Hero Header (Gambar 3 Proposal) */}
       <div className="hero-banner">
         <div className="hero-inner">
           <div className="hero-kicker">TEMUKAN TALENTA DI SEKITARMU</div>
           <h1 className="hero-title">Jasa lokal untuk setiap kebutuhan.</h1>
           <p className="hero-sub">
-            Telusuri penyedia terverifikasi, lihat portofolio &amp; gambar layanan, lalu ajukan pesanan sesuai kebutuhanmu.
+            Transaksi aman melalui pembayaran resmi SkillMart (Escrow) dengan penyedia jasa terverifikasi dan akun PRO.
           </p>
           <form className="hero-search-bar" onSubmit={handleSearchSubmit}>
             <input
@@ -365,7 +448,6 @@ export default function CatalogPage({ user, onRequireLogin, onOrderSuccess }) {
           </div>
         )}
 
-        {/* Mobile Category Chips */}
         <div className="mobile-chips">
           <button className={`chip ${selectedCat === '' ? 'active' : ''}`} onClick={() => handleFilterCategory('')}>
             Semua
@@ -378,7 +460,6 @@ export default function CatalogPage({ user, onRequireLogin, onOrderSuccess }) {
         </div>
 
         <div className="catalog-layout">
-          {/* Desktop Sidebar (Gambar 3 Proposal) */}
           <aside className="sidebar">
             <div className="sidebar-title">Kategori</div>
             <div className="cat-list">
@@ -419,30 +500,8 @@ export default function CatalogPage({ user, onRequireLogin, onOrderSuccess }) {
                 </label>
               ))}
             </div>
-
-            <hr style={{ border: 'none', borderTop: '1px solid #e5e0d8', margin: '18px 0' }} />
-
-            <div className="sidebar-title">Rating minimum</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: '0.88rem' }}>
-              {[
-                [0, 'Semua Rating'],
-                [4, '★★★★☆ 4.0 ke atas'],
-                [3, '★★★☆☆ 3.0 ke atas'],
-              ].map(([val, label]) => (
-                <label key={val} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
-                  <input
-                    type="radio"
-                    name="ratingFilter"
-                    checked={minRating === val}
-                    onChange={() => setMinRating(val)}
-                  />
-                  {label}
-                </label>
-              ))}
-            </div>
           </aside>
 
-          {/* Main Content */}
           <main>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
               <div>
@@ -466,16 +525,25 @@ export default function CatalogPage({ user, onRequireLogin, onOrderSuccess }) {
             ) : (
               <div className="services-grid">
                 {filteredServices.map((svc) => {
-                  const isOwner = user && (svc.provider?._id === user._id || svc.provider === user._id || user.role === 'admin');
+                  const providerId = svc.provider?._id || svc.provider;
+                  const isOwn = user && providerId === user._id;
+                  const isOwnerOrAdmin = isOwn || user?.role === 'admin';
+                  const isProviderPremium = Boolean(svc.provider?.isPremium);
                   const media = resolveServiceMedia(svc);
 
                   return (
-                    <div className="card" key={svc._id}>
+                    <div className="card" key={svc._id} style={isProviderPremium ? { borderColor: '#f59e0b', borderWidth: 2 } : {}}>
                       <div>
                         <div className="card-img-wrap" onClick={() => openDetail(svc)}>
                           <img src={media.main} alt={svc.title} className="card-img" />
                           <span className="card-img-badge-left">{svc.category?.name || 'Umum'}</span>
-                          <span className="badge badge-green card-img-badge-right">Tersedia</span>
+                          {isProviderPremium ? (
+                            <span className="badge card-img-badge-right" style={{ background: '#f59e0b', color: '#fff' }}>
+                              ★ PRO
+                            </span>
+                          ) : (
+                            <span className="badge badge-green card-img-badge-right">Tersedia</span>
+                          )}
                         </div>
 
                         <div className="card-body">
@@ -488,6 +556,7 @@ export default function CatalogPage({ user, onRequireLogin, onOrderSuccess }) {
                             </h3>
                             <p className="muted" style={{ fontSize: '0.83rem', marginBottom: 10 }}>
                               oleh <strong>{svc.provider?.name || 'Penyedia Jasa'}</strong>
+                              {isOwn && <span style={{ color: '#7a1c24', fontWeight: 700 }}> (Jasa Anda)</span>}
                             </p>
                           </div>
 
@@ -504,9 +573,9 @@ export default function CatalogPage({ user, onRequireLogin, onOrderSuccess }) {
 
                             <div style={{ display: 'flex', gap: 6 }}>
                               <button className="btn btn-primary btn-sm" style={{ flex: 1 }} onClick={() => openDetail(svc)}>
-                                Detail &amp; Pesan
+                                {isOwn ? 'Lihat Detail' : 'Detail & Pesan'}
                               </button>
-                              {isOwner && (
+                              {isOwnerOrAdmin && (
                                 <>
                                   <button className="btn btn-outline btn-sm" onClick={() => openEditService(svc)}>Edit</button>
                                   <button className="btn btn-danger btn-sm" onClick={() => handleDeleteService(svc._id)}>Hapus</button>
@@ -525,7 +594,7 @@ export default function CatalogPage({ user, onRequireLogin, onOrderSuccess }) {
         </div>
       </div>
 
-      {/* Modal Tambah / Edit Jasa dengan Pilihan Gambar Sampul */}
+      {/* Modal Tambah / Edit Jasa */}
       {showServiceModal && (
         <div className="modal-backdrop" onClick={() => setShowServiceModal(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
@@ -543,7 +612,7 @@ export default function CatalogPage({ user, onRequireLogin, onOrderSuccess }) {
                 <input className="input" required placeholder="Contoh: Menganalisa pasar modal" value={serviceForm.title} onChange={(e) => setServiceForm({ ...serviceForm, title: e.target.value })} />
               </div>
               <div className="form-group">
-                <label className="form-label">Pilih Tema Gambar Sampul (Atau Tempel URL Gambar)</label>
+                <label className="form-label">Pilih Tema Gambar Sampul</label>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginBottom: 8 }}>
                   {PRESET_IMAGES.map((p) => (
                     <div
@@ -566,7 +635,7 @@ export default function CatalogPage({ user, onRequireLogin, onOrderSuccess }) {
                 </div>
                 <input
                   className="input"
-                  placeholder="Opsional: URL gambar custom (kosongkan untuk gambar otomatis)"
+                  placeholder="Opsional: URL gambar custom"
                   value={serviceForm.imageUrl}
                   onChange={(e) => setServiceForm({ ...serviceForm, imageUrl: e.target.value })}
                 />

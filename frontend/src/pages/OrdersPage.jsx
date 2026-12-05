@@ -13,16 +13,22 @@ const STATUS_OPTIONS = [
 export default function OrdersPage({ user }) {
   const [orders, setOrders] = useState([]);
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [revenue, setRevenue] = useState(null);
   const [statusFilter, setStatusFilter] = useState('Semua');
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState({ type: '', text: '' });
   const [reviewForm, setReviewForm] = useState({ rating: 5, comment: '' });
+  const [payMethod, setPayMethod] = useState('QRIS SkillMart');
 
   const loadOrders = async () => {
     setLoading(true);
     try {
-      const data = await api.getOrders();
+      const [data, revData] = await Promise.all([
+        api.getOrders(),
+        api.getRevenueSummary().catch(() => null),
+      ]);
       setOrders(data);
+      setRevenue(revData);
       if (data.length > 0) {
         setSelectedOrder((prev) => data.find((o) => o._id === prev?._id) || data[0]);
       }
@@ -36,6 +42,16 @@ export default function OrdersPage({ user }) {
   useEffect(() => {
     loadOrders();
   }, []);
+
+  const handlePayOrder = async (orderId) => {
+    try {
+      const res = await api.payOrder(orderId, payMethod);
+      setMsg({ type: 'success', text: res.message });
+      loadOrders();
+    } catch (err) {
+      setMsg({ type: 'error', text: err.message });
+    }
+  };
 
   const handleStatusChange = async (orderId, newStatus) => {
     try {
@@ -82,14 +98,35 @@ export default function OrdersPage({ user }) {
     return 1;
   };
 
+  const formatRp = (val) => `Rp${Number(val || 0).toLocaleString('id-ID')}`;
+
   return (
     <div className="container">
-      <div style={{ marginBottom: 16 }}>
-        <h1 style={{ fontSize: '1.75rem', fontWeight: 800 }}>Pesanan Saya</h1>
-        <p className="muted">Pantau progres pengerjaan, lihat riwayat, dan bagikan ulasan pengalamanmu.</p>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 14, marginBottom: 16 }}>
+        <div>
+          <h1 style={{ fontSize: '1.75rem', fontWeight: 800 }}>Pesanan &amp; Pembayaran SkillMart</h1>
+          <p className="muted">Pantau pembayaran Escrow SkillMart, progres pengerjaan, dan berikan rating ulasan.</p>
+        </div>
+
+        {/* Kartu Ringkasan Penghasilan Platform SkillMart (Revisi Dosen No. 2 & 3) */}
+        {revenue && (
+          <div style={{ background: '#7a1c24', color: '#fff', padding: '12px 18px', borderRadius: 12, display: 'flex', gap: 20, flexWrap: 'wrap', fontSize: '0.84rem' }}>
+            <div>
+              <span style={{ opacity: 0.8, display: 'block' }}>Komisi Transaksi (10%/5%)</span>
+              <strong style={{ fontSize: '1.05rem' }}>{formatRp(revenue.totalFeeRevenue)}</strong>
+            </div>
+            <div>
+              <span style={{ opacity: 0.8, display: 'block' }}>Pendapatan Akun Premium</span>
+              <strong style={{ fontSize: '1.05rem' }}>{formatRp(revenue.totalPremiumRevenue)}</strong>
+            </div>
+            <div style={{ borderLeft: '1px solid rgba(255,255,255,0.25)', paddingLeft: 16 }}>
+              <span style={{ opacity: 0.85, display: 'block' }}>Total Penghasilan SkillMart</span>
+              <strong style={{ fontSize: '1.15rem', color: '#fde68a' }}>{formatRp(revenue.totalSkillMartIncome)}</strong>
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Filter Tabs (Gambar 5 Proposal) */}
       <div className="mobile-chips" style={{ display: 'flex', marginBottom: 18 }}>
         {['Semua', ...STATUS_OPTIONS].map((st) => (
           <button
@@ -116,11 +153,11 @@ export default function OrdersPage({ user }) {
         </div>
       ) : (
         <div className="orders-layout">
-          {/* Left column: Order list with photos */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {filteredOrders.map((ord) => {
               const media = resolveServiceMedia(ord.service);
               const active = selectedOrder?._id === ord._id;
+              const isPaid = ord.paymentStatus === 'Lunas (Escrow SkillMart)';
               return (
                 <div
                   key={ord._id}
@@ -136,8 +173,8 @@ export default function OrdersPage({ user }) {
                     <div style={{ fontWeight: 700, fontSize: '0.95rem', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {ord.service?.title || 'Layanan Jasa'}
                     </div>
-                    <div className="muted" style={{ fontSize: '0.8rem' }}>
-                      {ord.provider?.name || 'Penyedia Jasa'}
+                    <div style={{ fontSize: '0.76rem', marginTop: 2, color: isPaid ? '#15803d' : '#b91c1c', fontWeight: 600 }}>
+                      {isPaid ? '✔ Lunas via SkillMart' : '⚠ Belum Dibayar'}
                     </div>
                   </div>
                 </div>
@@ -145,147 +182,188 @@ export default function OrdersPage({ user }) {
             })}
           </div>
 
-          {/* Right column: Selected order details, timeline, & review box (Gambar 5 Proposal) */}
-          {selectedOrder && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-              <div className="card card-padded">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', flexWrap: 'wrap', gap: 12 }}>
-                  <div>
-                    <span className="muted" style={{ fontSize: '0.82rem' }}>
-                      KODE PESANAN #{selectedOrder._id.slice(-6).toUpperCase()}
-                    </span>
-                    <h2 style={{ fontSize: '1.35rem', marginTop: 2 }}>{selectedOrder.service?.title}</h2>
-                    <p className="muted">
-                      Pelanggan: <strong>{selectedOrder.customer?.name}</strong> • Penyedia: <strong>{selectedOrder.provider?.name}</strong>
-                    </p>
-                  </div>
-                  <span className={`badge ${getBadgeClass(selectedOrder.status)}`} style={{ fontSize: '0.85rem', padding: '5px 12px' }}>
-                    {selectedOrder.status}
-                  </span>
-                </div>
+          {selectedOrder && (() => {
+            const basePrice = selectedOrder.servicePrice || selectedOrder.service?.price || 0;
+            const feeRate = selectedOrder.platformFeeRate || 10;
+            const fee = selectedOrder.platformFee || Math.round((basePrice * feeRate) / 100);
+            const total = selectedOrder.totalAmount || basePrice + fee;
+            const isPaid = selectedOrder.paymentStatus === 'Lunas (Escrow SkillMart)';
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, margin: '16px 0', background: '#faf8f5', padding: 12, borderRadius: 10, border: '1px solid #e5e0d8' }}>
-                  <div>
-                    <span className="muted" style={{ fontSize: '0.76rem', display: 'block' }}>Tanggal Pengajuan</span>
-                    <strong>{new Date(selectedOrder.createdAt || Date.now()).toLocaleDateString('id-ID')}</strong>
-                  </div>
-                  <div>
-                    <span className="muted" style={{ fontSize: '0.76rem', display: 'block' }}>Target Jadwal</span>
-                    <strong>{new Date(selectedOrder.scheduledDate).toLocaleDateString('id-ID')}</strong>
-                  </div>
-                  <div>
-                    <span className="muted" style={{ fontSize: '0.76rem', display: 'block' }}>Harga Disepakati</span>
-                    <strong style={{ color: '#7a1c24' }}>Rp{Number(selectedOrder.service?.price || 0).toLocaleString('id-ID')}</strong>
-                  </div>
-                </div>
-
-                <div style={{ background: '#f8f9fa', padding: 12, borderRadius: 8, marginBottom: 14 }}>
-                  <span className="muted" style={{ fontSize: '0.78rem', display: 'block', marginBottom: 2 }}>Deskripsi kebutuhan</span>
-                  <p style={{ fontSize: '0.92rem' }}>{selectedOrder.requirementDescription}</p>
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-                  <span className="muted" style={{ fontSize: '0.85rem' }}>Ubah Status Pengerjaan:</span>
-                  <select
-                    className="input"
-                    style={{ width: 'auto', fontWeight: 600 }}
-                    value={selectedOrder.status}
-                    onChange={(e) => handleStatusChange(selectedOrder._id, e.target.value)}
-                  >
-                    {STATUS_OPTIONS.map((st) => (
-                      <option key={st} value={st}>{st}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
-                {/* Timeline Pesanan */}
+            return (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
                 <div className="card card-padded">
-                  <h3 style={{ fontSize: '1.05rem', marginBottom: 12 }}>Timeline pesanan</h3>
-                  {[
-                    [1, 'Pesanan diajukan', 'Kebutuhan dan jadwal dikirim ke penyedia.'],
-                    [2, 'Pesanan diterima', 'Penyedia mengonfirmasi ruang lingkup & jadwal.'],
-                    [3, 'Sedang dikerjakan', 'Penyedia jasa sedang mengerjakan pesanan.'],
-                    [4, 'Pesanan selesai', 'Pekerjaan telah diselesaikan sesuai jadwal.'],
-                  ].map(([idx, title, desc]) => {
-                    const done = stepIndex(selectedOrder.status) >= idx && selectedOrder.status !== 'Dibatalkan';
-                    return (
-                      <div key={idx} style={{ display: 'flex', gap: 12, marginBottom: 12 }}>
-                        <div
-                          style={{
-                            width: 24,
-                            height: 24,
-                            borderRadius: '50%',
-                            background: done ? '#15803d' : '#e5e7eb',
-                            color: done ? '#fff' : '#6b7280',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontSize: '0.78rem',
-                            fontWeight: 700,
-                            flexShrink: 0,
-                            marginTop: 2,
-                          }}
-                        >
-                          {done ? '✓' : idx}
-                        </div>
-                        <div>
-                          <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>{title}</div>
-                          <div className="muted" style={{ fontSize: '0.8rem' }}>{desc}</div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Form Rating & Ulasan */}
-                <div className="card card-padded">
-                  <h3 style={{ fontSize: '1.05rem', marginBottom: 4 }}>Beri rating &amp; ulasan</h3>
-                  <p className="muted" style={{ fontSize: '0.8rem', marginBottom: 12 }}>
-                    Pengalamanmu membantu pelanggan lain memilih penyedia jasa terbaik.
-                  </p>
-
-                  {selectedOrder.status !== 'Selesai' ? (
-                    <div className="alert alert-error" style={{ fontSize: '0.84rem' }}>
-                      Ubah status pesanan menjadi <strong>"Selesai"</strong> terlebih dahulu untuk memberikan rating &amp; ulasan.
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', flexWrap: 'wrap', gap: 12 }}>
+                    <div>
+                      <span className="muted" style={{ fontSize: '0.82rem' }}>
+                        KODE PESANAN #{selectedOrder._id.slice(-6).toUpperCase()}
+                      </span>
+                      <h2 style={{ fontSize: '1.35rem', marginTop: 2 }}>{selectedOrder.service?.title}</h2>
+                      <p className="muted">
+                        Pelanggan: <strong>{selectedOrder.customer?.name}</strong> • Penyedia: <strong>{selectedOrder.provider?.name}</strong>
+                      </p>
                     </div>
-                  ) : (
-                    <form onSubmit={handleReviewSubmit}>
-                      <div className="form-group">
-                        <label className="form-label">Rating</label>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <span className={`badge ${isPaid ? 'badge-green' : 'badge-red'}`} style={{ fontSize: '0.82rem', padding: '5px 12px' }}>
+                        {selectedOrder.paymentStatus || 'Belum Dibayar'}
+                      </span>
+                      <span className={`badge ${getBadgeClass(selectedOrder.status)}`} style={{ fontSize: '0.82rem', padding: '5px 12px' }}>
+                        {selectedOrder.status}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Rincian Pembayaran & Komisi SkillMart */}
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, margin: '16px 0', background: '#faf8f5', padding: 12, borderRadius: 10, border: '1px solid #e5e0d8', fontSize: '0.84rem' }}>
+                    <div>
+                      <span className="muted" style={{ fontSize: '0.74rem', display: 'block' }}>Harga Jasa</span>
+                      <strong>{formatRp(basePrice)}</strong>
+                    </div>
+                    <div>
+                      <span className="muted" style={{ fontSize: '0.74rem', display: 'block' }}>Komisi SkillMart ({feeRate}%)</span>
+                      <strong style={{ color: '#7a1c24' }}>+{formatRp(fee)}</strong>
+                    </div>
+                    <div>
+                      <span className="muted" style={{ fontSize: '0.74rem', display: 'block' }}>Total Dibayar Pelanggan</span>
+                      <strong style={{ color: '#15803d' }}>{formatRp(total)}</strong>
+                    </div>
+                    <div>
+                      <span className="muted" style={{ fontSize: '0.74rem', display: 'block' }}>Metode Pembayaran</span>
+                      <strong>{selectedOrder.paymentMethod || 'QRIS SkillMart'}</strong>
+                    </div>
+                  </div>
+
+                  {!isPaid && (
+                    <div style={{ background: '#fff7ed', border: '1px solid #fed7aa', padding: 14, borderRadius: 10, marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+                      <div>
+                        <strong style={{ color: '#9a3412', fontSize: '0.92rem' }}>💳 Pembayaran via Escrow SkillMart</strong>
+                        <p className="muted" style={{ fontSize: '0.82rem' }}>
+                          Lunasi pembayaran ke rekening bersama SkillMart agar pesanan dapat diselesaikan.
+                        </p>
+                      </div>
+                      <div style={{ display: 'flex', gap: 8 }}>
                         <select
                           className="input"
-                          value={reviewForm.rating}
-                          onChange={(e) => setReviewForm({ ...reviewForm, rating: e.target.value })}
+                          style={{ width: 'auto', fontSize: '0.85rem' }}
+                          value={payMethod}
+                          onChange={(e) => setPayMethod(e.target.value)}
                         >
-                          <option value={5}>★★★★★ (5 - Sangat puas)</option>
-                          <option value={4}>★★★★☆ (4 - Puas)</option>
-                          <option value={3}>★★★☆☆ (3 - Cukup)</option>
-                          <option value={2}>★★☆☆☆ (2 - Kurang)</option>
-                          <option value={1}>★☆☆☆☆ (1 - Tidak puas)</option>
+                          <option value="QRIS SkillMart">QRIS SkillMart</option>
+                          <option value="Virtual Account Bank">Virtual Account Bank</option>
+                          <option value="E-Wallet SkillPay">E-Wallet SkillPay</option>
                         </select>
+                        <button className="btn btn-primary btn-sm" onClick={() => handlePayOrder(selectedOrder._id)}>
+                          Bayar Sekarang ({formatRp(total)})
+                        </button>
                       </div>
-                      <div className="form-group">
-                        <label className="form-label">Ulasan</label>
-                        <textarea
-                          className="input"
-                          rows={3}
-                          required
-                          placeholder="Ceritakan kualitas hasil, ketepatan waktu, dan pengalamanmu..."
-                          value={reviewForm.comment}
-                          onChange={(e) => setReviewForm({ ...reviewForm, comment: e.target.value })}
-                        />
-                      </div>
-                      <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
-                        ➤ Kirim ulasan
-                      </button>
-                    </form>
+                    </div>
                   )}
+
+                  <div style={{ background: '#f8f9fa', padding: 12, borderRadius: 8, marginBottom: 14 }}>
+                    <span className="muted" style={{ fontSize: '0.78rem', display: 'block', marginBottom: 2 }}>Deskripsi kebutuhan</span>
+                    <p style={{ fontSize: '0.92rem' }}>{selectedOrder.requirementDescription}</p>
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+                    <span className="muted" style={{ fontSize: '0.85rem' }}>Ubah Status Pengerjaan:</span>
+                    <select
+                      className="input"
+                      style={{ width: 'auto', fontWeight: 600 }}
+                      value={selectedOrder.status}
+                      onChange={(e) => handleStatusChange(selectedOrder._id, e.target.value)}
+                    >
+                      {STATUS_OPTIONS.map((st) => (
+                        <option key={st} value={st}>{st}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
+                  <div className="card card-padded">
+                    <h3 style={{ fontSize: '1.05rem', marginBottom: 12 }}>Timeline pesanan</h3>
+                    {[
+                      [1, 'Pesanan & pembayaran SkillMart', isPaid ? 'Dana tersimpan aman di Escrow SkillMart.' : 'Menunggu pembayaran pelanggan.'],
+                      [2, 'Pesanan diterima', 'Penyedia mengonfirmasi ruang lingkup & jadwal.'],
+                      [3, 'Sedang dikerjakan', 'Penyedia jasa sedang mengerjakan pesanan.'],
+                      [4, 'Pesanan selesai', 'Dana diteruskan ke penyedia & komisi masuk ke SkillMart.'],
+                    ].map(([idx, title, desc]) => {
+                      const done = stepIndex(selectedOrder.status) >= idx && selectedOrder.status !== 'Dibatalkan';
+                      return (
+                        <div key={idx} style={{ display: 'flex', gap: 12, marginBottom: 12 }}>
+                          <div
+                            style={{
+                              width: 24,
+                              height: 24,
+                              borderRadius: '50%',
+                              background: done ? '#15803d' : '#e5e7eb',
+                              color: done ? '#fff' : '#6b7280',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              fontSize: '0.78rem',
+                              fontWeight: 700,
+                              flexShrink: 0,
+                              marginTop: 2,
+                            }}
+                          >
+                            {done ? '✓' : idx}
+                          </div>
+                          <div>
+                            <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>{title}</div>
+                            <div className="muted" style={{ fontSize: '0.8rem' }}>{desc}</div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="card card-padded">
+                    <h3 style={{ fontSize: '1.05rem', marginBottom: 4 }}>Beri rating &amp; ulasan</h3>
+                    <p className="muted" style={{ fontSize: '0.8rem', marginBottom: 12 }}>
+                      Pengalamanmu membantu pelanggan lain memilih penyedia jasa terbaik.
+                    </p>
+
+                    {selectedOrder.status !== 'Selesai' ? (
+                      <div className="alert alert-error" style={{ fontSize: '0.84rem' }}>
+                        Pastikan pembayaran sudah <strong>Lunas</strong> dan ubah status menjadi <strong>"Selesai"</strong> terlebih dahulu untuk memberi ulasan.
+                      </div>
+                    ) : (
+                      <form onSubmit={handleReviewSubmit}>
+                        <div className="form-group">
+                          <label className="form-label">Rating</label>
+                          <select
+                            className="input"
+                            value={reviewForm.rating}
+                            onChange={(e) => setReviewForm({ ...reviewForm, rating: e.target.value })}
+                          >
+                            <option value={5}>★★★★★ (5 - Sangat puas)</option>
+                            <option value={4}>★★★★☆ (4 - Puas)</option>
+                            <option value={3}>★★★☆☆ (3 - Cukup)</option>
+                            <option value={2}>★★☆☆☆ (2 - Kurang)</option>
+                            <option value={1}>★☆☆☆☆ (1 - Tidak puas)</option>
+                          </select>
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label">Ulasan</label>
+                          <textarea
+                            className="input"
+                            rows={3}
+                            required
+                            placeholder="Ceritakan kualitas hasil, ketepatan waktu, dan pengalamanmu..."
+                            value={reviewForm.comment}
+                            onChange={(e) => setReviewForm({ ...reviewForm, comment: e.target.value })}
+                          />
+                        </div>
+                        <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
+                          ➤ Kirim ulasan
+                        </button>
+                      </form>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
         </div>
       )}
     </div>

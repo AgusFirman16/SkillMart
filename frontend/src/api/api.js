@@ -21,10 +21,11 @@ async function request(endpoint, options = {}) {
 }
 
 export const api = {
-  // Auth
+  // Auth & Akun Premium
   register: (payload) => request('/api/auth/register', { method: 'POST', body: JSON.stringify(payload) }),
   login: (payload) => request('/api/auth/login', { method: 'POST', body: JSON.stringify(payload) }),
   getProfile: () => request('/api/auth/profile'),
+  upgradePremium: (plan) => request('/api/auth/upgrade-premium', { method: 'PUT', body: JSON.stringify({ plan }) }),
 
   // Categories
   getCategories: () => request('/api/categories'),
@@ -45,10 +46,12 @@ export const api = {
   updateService: (id, payload) => request(`/api/services/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
   deleteService: (id) => request(`/api/services/${id}`, { method: 'DELETE' }),
 
-  // Orders
+  // Orders & Pembayaran SkillMart
   getOrders: () => request('/api/orders'),
   createOrder: (payload) => request('/api/orders', { method: 'POST', body: JSON.stringify(payload) }),
+  payOrder: (id, paymentMethod) => request(`/api/orders/${id}/pay`, { method: 'PUT', body: JSON.stringify({ paymentMethod }) }),
   updateOrderStatus: (id, status) => request(`/api/orders/${id}`, { method: 'PUT', body: JSON.stringify({ status }) }),
+  getRevenueSummary: () => request('/api/orders/revenue/summary'),
 
   // Reviews
   getAllReviews: () => request('/api/reviews'),

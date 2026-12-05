@@ -55,7 +55,12 @@ export default function App() {
           />
         )}
         {page === 'orders' && user && <OrdersPage user={user} />}
-        {page === 'profile' && user && <ProfilePage onLogout={handleLogout} />}
+        {page === 'profile' && user && (
+          <ProfilePage
+            onLogout={handleLogout}
+            onUserUpdated={(u) => setUser((prev) => ({ ...prev, ...u }))}
+          />
+        )}
       </div>
 
       <footer className="site-footer">
