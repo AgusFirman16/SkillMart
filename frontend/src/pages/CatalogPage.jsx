@@ -7,7 +7,7 @@ import {
   getAvatarUrl,
 } from '../utils/images';
 
-// Fungsi pengecekan berlapis: apakah jasa ini milik user yang sedang login (cek _id, email, nama)
+// Fungsi pengecekan berlapis: apakah jasa ini milik user yang sedang login (cek _id, email, nama sama, atau potongan nama seperti "Agus" & "Agus Firman")
 function checkIsOwnService(svc, currentUser) {
   if (!currentUser || !svc) return false;
   const providerObj = svc.provider;
@@ -24,12 +24,12 @@ function checkIsOwnService(svc, currentUser) {
   ) {
     return true;
   }
-  if (
-    providerObj?.name &&
-    currentUser.name &&
-    providerObj.name.trim().toLowerCase() === currentUser.name.trim().toLowerCase()
-  ) {
-    return true;
+  if (providerObj?.name && currentUser.name) {
+    const pName = providerObj.name.trim().toLowerCase();
+    const uName = currentUser.name.trim().toLowerCase();
+    if (pName === uName || pName.includes(uName) || uName.includes(pName)) {
+      return true;
+    }
   }
   return false;
 }
@@ -136,7 +136,7 @@ export default function CatalogPage({ user, onRequireLogin, onOrderSuccess }) {
     if (isOwn || isProviderRole) {
       setMsg({
         type: 'error',
-        text: 'Penyedia jasa tidak dapat menggunakan atau memesan layanan jasanya sendiri! Silakan gunakan akun Pelanggan.',
+        text: 'Penyedia jasa tidak dapat menggunakan atau memesan layanan jasanya sendiri! Silakan gunakan akun Pelanggan lain.',
       });
       return;
     }
@@ -394,7 +394,7 @@ export default function CatalogPage({ user, onRequireLogin, onOrderSuccess }) {
                   🔒 {isOwnService ? 'Jasa Milik Anda Sendiri' : 'Akun Penyedia Jasa Tidak Dapat Memesan'}
                 </strong>
                 <p style={{ fontSize: '0.83rem', marginTop: 6, lineHeight: 1.5 }}>
-                  Sesuai aturan platform SkillMart, penyedia jasa tidak dapat menggunakan atau memesan layanan jasanya sendiri. Silakan masuk menggunakan akun dengan peran <strong>Pelanggan</strong> untuk melakukan pemesanan.
+                  Sesuai aturan platform SkillMart, penyedia jasa tidak dapat menggunakan atau memesan layanan jasanya sendiri. Silakan masuk menggunakan akun pelanggan lain (bukan pemilik jasa) untuk melakukan pemesanan.
                 </p>
                 <button
                   type="button"

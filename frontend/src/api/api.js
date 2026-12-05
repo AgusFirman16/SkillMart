@@ -1,4 +1,4 @@
-const BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, '');
+const BASE_URL = (import.meta.env.VITE_API_URL || 'https://skill-mart-six.vercel.app').replace(/\/$/, '');
 
 async function request(endpoint, options = {}) {
   const token = localStorage.getItem('skillmart_token');

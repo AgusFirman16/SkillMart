@@ -19,8 +19,16 @@ router.get('/', async (req, res) => {
     }
 
     const services = await Service.find(filter)
-      .populate('provider', 'name email contact bio')
+      .populate('provider', 'name email contact bio isPremium premiumPlan')
       .populate('category', 'name description');
+
+    // Prioritaskan tampilan layanan dari penyedia jasa Akun Premium di urutan atas
+    services.sort((a, b) => {
+      const aPrem = a.provider?.isPremium ? 1 : 0;
+      const bPrem = b.provider?.isPremium ? 1 : 0;
+      return bPrem - aPrem;
+    });
+
     res.json(services);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -35,7 +43,7 @@ router.get('/:id', async (req, res) => {
     }
 
     const service = await Service.findById(req.params.id)
-      .populate('provider', 'name email contact bio portfolio')
+      .populate('provider', 'name email contact bio portfolio isPremium premiumPlan')
       .populate('category', 'name description');
     if (!service) return res.status(404).json({ message: 'Jasa tidak ditemukan' });
     res.json(service);
