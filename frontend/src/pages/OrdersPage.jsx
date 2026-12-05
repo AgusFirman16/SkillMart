@@ -37,6 +37,8 @@ export default function OrdersPage({ user }) {
   const [reviewForm, setReviewForm] = useState({ rating: 5, comment: '' });
   const [payMethod, setPayMethod] = useState('QRIS SkillMart');
 
+  const isProviderUser = user?.role === 'penyedia';
+
   const loadOrders = async () => {
     setLoading(true);
     try {
@@ -123,8 +125,14 @@ export default function OrdersPage({ user }) {
     <div className="container">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 14, marginBottom: 16 }}>
         <div>
-          <h1 style={{ fontSize: '1.75rem', fontWeight: 800 }}>Pesanan &amp; Pembayaran SkillMart</h1>
-          <p className="muted">Pantau pembayaran Escrow SkillMart, progres pengerjaan, dan berikan rating ulasan.</p>
+          <h1 style={{ fontSize: '1.75rem', fontWeight: 800 }}>
+            {isProviderUser ? 'Kelola Pesanan Masuk (Penyedia Jasa)' : 'Pesanan & Pembayaran Saya'}
+          </h1>
+          <p className="muted">
+            {isProviderUser
+              ? 'Pantau pesanan pelanggan yang masuk ke layanan Anda dan perbarui status pengerjaannya.'
+              : 'Lakukan pembayaran ke Escrow SkillMart, pantau progres pengerjaan, dan berikan rating ulasan.'}
+          </p>
         </div>
 
         {/* Kartu Ringkasan Penghasilan Platform SkillMart (Revisi Dosen No. 2 & 3) */}
@@ -168,7 +176,11 @@ export default function OrdersPage({ user }) {
         <p className="muted">Memuat data pesanan...</p>
       ) : filteredOrders.length === 0 ? (
         <div className="card card-padded" style={{ textAlign: 'center', padding: 40 }}>
-          <p className="muted">Belum ada pesanan pada kategori status ini.</p>
+          <p className="muted">
+            {isProviderUser
+              ? 'Belum ada pesanan masuk dari pelanggan pada kategori status ini.'
+              : 'Belum ada pesanan pada kategori status ini.'}
+          </p>
         </div>
       ) : (
         <div className="orders-layout">
@@ -195,8 +207,11 @@ export default function OrdersPage({ user }) {
                     <div style={{ fontWeight: 700, fontSize: '0.95rem', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {ord.service?.title || 'Layanan Jasa'}
                     </div>
+                    <div style={{ fontSize: '0.75rem', color: '#4b5563', marginTop: 1 }}>
+                      {isProviderUser ? `Pemesan: ${ord.customer?.name || 'Pelanggan'}` : `Penyedia: ${ord.provider?.name || 'Penyedia'}`}
+                    </div>
                     <div style={{ fontSize: '0.76rem', marginTop: 2, color: isPaid ? '#15803d' : '#b91c1c', fontWeight: 600 }}>
-                      {isPaid ? '✔ Lunas via SkillMart' : '⚠ Belum Dibayar'}
+                      {isPaid ? '✔ Lunas via SkillMart' : '⚠ Belum Dibayar Pelanggan'}
                     </div>
                   </div>
                 </div>
@@ -222,7 +237,7 @@ export default function OrdersPage({ user }) {
                       </span>
                       <h2 style={{ fontSize: '1.35rem', marginTop: 2 }}>{selectedOrder.service?.title}</h2>
                       <p className="muted">
-                        Pelanggan: <strong>{selectedOrder.customer?.name}</strong> • Penyedia: <strong>{selectedOrder.provider?.name}</strong>
+                        Pelanggan Pemesan: <strong>{selectedOrder.customer?.name}</strong> • Penyedia Jasa: <strong>{selectedOrder.provider?.name}</strong>
                       </p>
                     </div>
                     <div style={{ display: 'flex', gap: 8 }}>
@@ -238,7 +253,9 @@ export default function OrdersPage({ user }) {
                   {/* Rincian Pembayaran & Komisi SkillMart */}
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, margin: '16px 0', background: '#faf8f5', padding: 12, borderRadius: 10, border: '1px solid #e5e0d8', fontSize: '0.84rem' }}>
                     <div>
-                      <span className="muted" style={{ fontSize: '0.74rem', display: 'block' }}>Harga Jasa</span>
+                      <span className="muted" style={{ fontSize: '0.74rem', display: 'block' }}>
+                        {isProviderOfThisOrder ? 'Pendapatan Bersih Anda' : 'Harga Jasa'}
+                      </span>
                       <strong>{formatRp(basePrice)}</strong>
                     </div>
                     <div>
@@ -250,47 +267,80 @@ export default function OrdersPage({ user }) {
                       <strong style={{ color: '#15803d' }}>{formatRp(total)}</strong>
                     </div>
                     <div>
-                      <span className="muted" style={{ fontSize: '0.74rem', display: 'block' }}>Metode Pembayaran</span>
+                      <span className="muted" style={{ fontSize: '0.74rem', display: 'block' }}>Metode Pilihan Pelanggan</span>
                       <strong>{selectedOrder.paymentMethod || 'QRIS SkillMart'}</strong>
                     </div>
                   </div>
 
-                  {/* Panel Pembayaran Lengkap dengan Barcode QRIS / No Rekening Bank / No E-Wallet */}
-                  {!isPaid && (
-                    <div style={{ background: '#fff7ed', border: '1px solid #fed7aa', padding: 14, borderRadius: 10, marginBottom: 14 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-                        <div>
-                          <strong style={{ color: '#9a3412', fontSize: '0.94rem' }}>💳 Pembayaran via Escrow SkillMart</strong>
-                          <p className="muted" style={{ fontSize: '0.82rem' }}>
-                            Pilih metode pembayaran di bawah untuk menampilkan Barcode QRIS, Nomor Rekening Bank, atau Nomor E-Wallet resmi SkillMart.
+                  {/* JIKA LOGIN SEBAGAI PENYEDIA JASA: Hanya tampilkan info status pembayaran pelanggan (TANPA dropdown metode bayar / no rekening / barcode) */}
+                  {isProviderOfThisOrder ? (
+                    <div
+                      style={{
+                        background: isPaid ? '#f0fdf4' : '#fff7ed',
+                        border: `1px solid ${isPaid ? '#bbf7d0' : '#fed7aa'}`,
+                        padding: 14,
+                        borderRadius: 10,
+                        marginBottom: 14,
+                        fontSize: '0.86rem',
+                      }}
+                    >
+                      {isPaid ? (
+                        <>
+                          <strong style={{ color: '#15803d' }}>
+                            ✔ Pembayaran Pelanggan Telah Diterima di Escrow SkillMart
+                          </strong>
+                          <p className="muted" style={{ marginTop: 4 }}>
+                            Pelanggan (<strong>{selectedOrder.customer?.name}</strong>) telah melunasi pembayaran sebesar{' '}
+                            <strong>{formatRp(total)}</strong> melalui <strong>{selectedOrder.paymentMethod}</strong>. Silakan proses pekerjaan dan ubah status pengerjaan di bawah ini.
                           </p>
-                        </div>
-                        <div style={{ display: 'flex', gap: 8 }}>
-                          <select
-                            className="input"
-                            style={{ width: 'auto', fontSize: '0.85rem' }}
-                            value={payMethod}
-                            onChange={(e) => setPayMethod(e.target.value)}
-                          >
-                            <option value="QRIS SkillMart">QRIS SkillMart (Scan Barcode)</option>
-                            <option value="Virtual Account Bank">Virtual Account Bank (BCA/Mandiri/BRI)</option>
-                            <option value="E-Wallet SkillPay">E-Wallet SkillPay (DANA/GoPay/OVO)</option>
-                          </select>
-                          {!isProviderOfThisOrder && (
+                        </>
+                      ) : (
+                        <>
+                          <strong style={{ color: '#9a3412' }}>
+                            ⏳ Menunggu Pembayaran dari Pelanggan ({selectedOrder.customer?.name})
+                          </strong>
+                          <p className="muted" style={{ marginTop: 4 }}>
+                            Pelanggan ini belum menyelesaikan pembayaran sebesar <strong>{formatRp(total)}</strong> ke Escrow SkillMart. Pesanan baru dapat diubah menjadi <strong>"Selesai"</strong> setelah pelanggan melunasi pembayaran.
+                          </p>
+                        </>
+                      )}
+                    </div>
+                  ) : (
+                    /* JIKA LOGIN SEBAGAI PELANGGAN: Tampilkan pilihan metode pembayaran, Barcode QRIS / No Rekening / E-Wallet, dan tombol Konfirmasi Bayar */
+                    !isPaid && (
+                      <div style={{ background: '#fff7ed', border: '1px solid #fed7aa', padding: 14, borderRadius: 10, marginBottom: 14 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+                          <div>
+                            <strong style={{ color: '#9a3412', fontSize: '0.94rem' }}>💳 Pembayaran Pelanggan via Escrow SkillMart</strong>
+                            <p className="muted" style={{ fontSize: '0.82rem' }}>
+                              Pilih metode pembayaran di bawah untuk menampilkan Barcode QRIS, Nomor Rekening Bank, atau Nomor E-Wallet resmi SkillMart.
+                            </p>
+                          </div>
+                          <div style={{ display: 'flex', gap: 8 }}>
+                            <select
+                              className="input"
+                              style={{ width: 'auto', fontSize: '0.85rem' }}
+                              value={payMethod}
+                              onChange={(e) => setPayMethod(e.target.value)}
+                            >
+                              <option value="QRIS SkillMart">QRIS SkillMart (Scan Barcode)</option>
+                              <option value="Virtual Account Bank">Virtual Account Bank (BCA/Mandiri/BRI)</option>
+                              <option value="E-Wallet SkillPay">E-Wallet SkillPay (DANA/GoPay/OVO)</option>
+                            </select>
                             <button className="btn btn-primary btn-sm" onClick={() => handlePayOrder(selectedOrder._id)}>
                               Konfirmasi Bayar ({formatRp(total)})
                             </button>
-                          )}
+                          </div>
                         </div>
-                      </div>
 
-                      {/* Tampilkan Barcode QRIS / Nomor Rekening / Nomor E-Wallet */}
-                      <PaymentInfoBox method={payMethod} amount={total} />
-                    </div>
+                        {/* Barcode QRIS / Nomor Rekening / Nomor E-Wallet khusus untuk Pelanggan */}
+                        <PaymentInfoBox method={payMethod} amount={total} />
+                      </div>
+                    )
                   )}
 
                   <div style={{ background: '#f8f9fa', padding: 12, borderRadius: 8, marginBottom: 14 }}>
-                    <span className="muted" style={{ fontSize: '0.78rem', display: 'block', marginBottom: 2 }}>Deskripsi kebutuhan</span>
+                    <span className="muted" style={{ fontSize: '0.78rem', display: 'block', marginBottom: 2 }}>Deskripsi kebutuhan pelanggan</span>
                     <p style={{ fontSize: '0.92rem' }}>{selectedOrder.requirementDescription}</p>
                   </div>
 

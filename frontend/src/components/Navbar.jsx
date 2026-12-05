@@ -9,6 +9,8 @@ export default function Navbar({ user, currentPage, onNavigate, onLogout }) {
     setMenuOpen(false);
   };
 
+  const ordersMenuLabel = user?.role === 'penyedia' ? 'Pesanan Masuk' : 'Pesanan Saya';
+
   return (
     <header className="navbar">
       <div className="navbar-inner">
@@ -31,7 +33,7 @@ export default function Navbar({ user, currentPage, onNavigate, onLogout }) {
           </button>
           {user && (
             <button className={`nav-btn ${currentPage === 'orders' ? 'active' : ''}`} onClick={() => go('orders')}>
-              Pesanan Saya
+              {ordersMenuLabel}
             </button>
           )}
           {user && (
@@ -70,7 +72,7 @@ export default function Navbar({ user, currentPage, onNavigate, onLogout }) {
         <button className="nav-btn" style={{ textAlign: 'left' }} onClick={() => go('catalog')}>Katalog Jasa</button>
         {user && (
           <>
-            <button className="nav-btn" style={{ textAlign: 'left' }} onClick={() => go('orders')}>Pesanan Saya</button>
+            <button className="nav-btn" style={{ textAlign: 'left' }} onClick={() => go('orders')}>{ordersMenuLabel}</button>
             <button className="nav-btn" style={{ textAlign: 'left' }} onClick={() => go('profile')}>Profil</button>
             <button className="nav-btn" style={{ textAlign: 'left', color: '#b91c1c' }} onClick={onLogout}>Keluar ({user.name})</button>
           </>
