@@ -7,6 +7,33 @@ import {
   getAvatarUrl,
 } from '../utils/images';
 
+// Fungsi pengecekan berlapis: apakah jasa ini milik user yang sedang login (cek _id, email, nama)
+function checkIsOwnService(svc, currentUser) {
+  if (!currentUser || !svc) return false;
+  const providerObj = svc.provider;
+  const providerId = providerObj?._id || providerObj?.id || (typeof providerObj === 'string' ? providerObj : null);
+  const userId = currentUser._id || currentUser.id;
+
+  if (providerId && userId && String(providerId) === String(userId)) {
+    return true;
+  }
+  if (
+    providerObj?.email &&
+    currentUser.email &&
+    providerObj.email.trim().toLowerCase() === currentUser.email.trim().toLowerCase()
+  ) {
+    return true;
+  }
+  if (
+    providerObj?.name &&
+    currentUser.name &&
+    providerObj.name.trim().toLowerCase() === currentUser.name.trim().toLowerCase()
+  ) {
+    return true;
+  }
+  return false;
+}
+
 export default function CatalogPage({ user, onRequireLogin, onOrderSuccess }) {
   const [categories, setCategories] = useState([]);
   const [services, setServices] = useState([]);
@@ -103,9 +130,14 @@ export default function CatalogPage({ user, onRequireLogin, onOrderSuccess }) {
       return;
     }
 
-    const providerId = detailService.provider?._id || detailService.provider;
-    if (providerId === user._id) {
-      setMsg({ type: 'error', text: 'Penyedia jasa tidak dapat memesan layanan jasanya sendiri!' });
+    const isOwn = checkIsOwnService(detailService, user);
+    const isProviderRole = user?.role === 'penyedia';
+
+    if (isOwn || isProviderRole) {
+      setMsg({
+        type: 'error',
+        text: 'Penyedia jasa tidak dapat menggunakan atau memesan layanan jasanya sendiri! Silakan gunakan akun Pelanggan.',
+      });
       return;
     }
 
@@ -215,8 +247,9 @@ export default function CatalogPage({ user, onRequireLogin, onOrderSuccess }) {
 
   if (detailService) {
     const media = resolveServiceMedia(detailService);
-    const providerId = detailService.provider?._id || detailService.provider;
-    const isOwnService = user && providerId === user._id;
+    const isOwnService = checkIsOwnService(detailService, user);
+    const isProviderRole = user?.role === 'penyedia';
+    const isBlockedFromOrdering = isOwnService || isProviderRole;
     const isProviderPremium = Boolean(detailService.provider?.isPremium);
     const basePrice = Number(detailService.price || 0);
     const feeRate = isProviderPremium ? 5 : 10;
@@ -354,13 +387,30 @@ export default function CatalogPage({ user, onRequireLogin, onOrderSuccess }) {
               </div>
             </div>
 
-            {/* REVISI DOSEN NO. 1: Blokir jika penyedia melihat jasanya sendiri */}
-            {isOwnService ? (
+            {/* REVISI DOSEN NO. 1: Blokir penuh jika jasa milik sendiri ATAU akun berstatus Penyedia Jasa */}
+            {isBlockedFromOrdering ? (
               <div className="alert alert-error" style={{ marginBottom: 0 }}>
-                <strong>🔒 Jasa Milik Anda Sendiri</strong>
-                <p style={{ fontSize: '0.83rem', marginTop: 4 }}>
-                  Sesuai aturan platform SkillMart, penyedia jasa tidak dapat memesan layanan jasanya sendiri. Silakan gunakan akun pelanggan lain untuk memesan.
+                <strong>
+                  🔒 {isOwnService ? 'Jasa Milik Anda Sendiri' : 'Akun Penyedia Jasa Tidak Dapat Memesan'}
+                </strong>
+                <p style={{ fontSize: '0.83rem', marginTop: 6, lineHeight: 1.5 }}>
+                  Sesuai aturan platform SkillMart, penyedia jasa tidak dapat menggunakan atau memesan layanan jasanya sendiri. Silakan masuk menggunakan akun dengan peran <strong>Pelanggan</strong> untuk melakukan pemesanan.
                 </p>
+                <button
+                  type="button"
+                  disabled
+                  className="btn"
+                  style={{
+                    width: '100%',
+                    marginTop: 10,
+                    background: '#e5e7eb',
+                    color: '#6b7280',
+                    cursor: 'not-allowed',
+                    fontWeight: 700,
+                  }}
+                >
+                  🚫 Tidak Dapat Memesan Jasa Sendiri
+                </button>
               </div>
             ) : (
               <form onSubmit={handleOrderSubmit}>
@@ -525,8 +575,8 @@ export default function CatalogPage({ user, onRequireLogin, onOrderSuccess }) {
             ) : (
               <div className="services-grid">
                 {filteredServices.map((svc) => {
-                  const providerId = svc.provider?._id || svc.provider;
-                  const isOwn = user && providerId === user._id;
+                  const isOwn = checkIsOwnService(svc, user);
+                  const isProviderRole = user?.role === 'penyedia';
                   const isOwnerOrAdmin = isOwn || user?.role === 'admin';
                   const isProviderPremium = Boolean(svc.provider?.isPremium);
                   const media = resolveServiceMedia(svc);
@@ -572,9 +622,19 @@ export default function CatalogPage({ user, onRequireLogin, onOrderSuccess }) {
                             </div>
 
                             <div style={{ display: 'flex', gap: 6 }}>
-                              <button className="btn btn-primary btn-sm" style={{ flex: 1 }} onClick={() => openDetail(svc)}>
-                                {isOwn ? 'Lihat Detail' : 'Detail & Pesan'}
-                              </button>
+                              {isOwn || isProviderRole ? (
+                                <button
+                                  className="btn btn-outline btn-sm"
+                                  style={{ flex: 1 }}
+                                  onClick={() => openDetail(svc)}
+                                >
+                                  🔒 {isOwn ? 'Jasa Milik Anda' : 'Lihat Detail'}
+                                </button>
+                              ) : (
+                                <button className="btn btn-primary btn-sm" style={{ flex: 1 }} onClick={() => openDetail(svc)}>
+                                  Detail &amp; Pesan
+                                </button>
+                              )}
                               {isOwnerOrAdmin && (
                                 <>
                                   <button className="btn btn-outline btn-sm" onClick={() => openEditService(svc)}>Edit</button>

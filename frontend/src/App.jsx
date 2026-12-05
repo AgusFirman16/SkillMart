@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Navbar from './components/Navbar';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import CatalogPage from './pages/CatalogPage';
 import OrdersPage from './pages/OrdersPage';
 import ProfilePage from './pages/ProfilePage';
+import { api } from './api/api';
 
 export default function App() {
   const [user, setUser] = useState(() => {
@@ -16,6 +17,29 @@ export default function App() {
     }
   });
   const [page, setPage] = useState('home');
+
+  // Sinkronisasi profil user otomatis dari server agar _id, email, nama, dan role selalu akurat
+  useEffect(() => {
+    const token = localStorage.getItem('skillmart_token');
+    if (token) {
+      api.getProfile()
+        .then((freshUser) => {
+          if (freshUser && (freshUser._id || freshUser.id)) {
+            const normalized = {
+              _id: freshUser._id || freshUser.id,
+              name: freshUser.name,
+              email: freshUser.email,
+              role: freshUser.role,
+              isPremium: freshUser.isPremium,
+              premiumPlan: freshUser.premiumPlan,
+            };
+            localStorage.setItem('skillmart_user', JSON.stringify(normalized));
+            setUser(normalized);
+          }
+        })
+        .catch(() => {});
+    }
+  }, []);
 
   const handleLogout = () => {
     localStorage.removeItem('skillmart_token');
