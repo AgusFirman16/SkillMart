@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api/api';
 import { resolveServiceMedia } from '../utils/images';
+import PaymentInfoBox from '../components/PaymentInfoBox';
 
 const STATUS_OPTIONS = [
   'Menunggu Konfirmasi',
@@ -9,6 +10,22 @@ const STATUS_OPTIONS = [
   'Selesai',
   'Dibatalkan',
 ];
+
+function checkIsProviderOfOrder(ord, currentUser) {
+  if (!ord || !currentUser) return false;
+  if (currentUser.role === 'admin') return true;
+  const prov = ord.provider;
+  const provId = prov?._id || prov?.id || (typeof prov === 'string' ? prov : null);
+  const userId = currentUser._id || currentUser.id;
+  if (provId && userId && String(provId) === String(userId)) return true;
+  if (prov?.email && currentUser.email && prov.email.trim().toLowerCase() === currentUser.email.trim().toLowerCase()) return true;
+  if (prov?.name && currentUser.name) {
+    const pName = prov.name.trim().toLowerCase();
+    const uName = currentUser.name.trim().toLowerCase();
+    if (pName === uName || pName.includes(uName) || uName.includes(pName)) return true;
+  }
+  return currentUser.role === 'penyedia';
+}
 
 export default function OrdersPage({ user }) {
   const [orders, setOrders] = useState([]);
@@ -30,7 +47,9 @@ export default function OrdersPage({ user }) {
       setOrders(data);
       setRevenue(revData);
       if (data.length > 0) {
-        setSelectedOrder((prev) => data.find((o) => o._id === prev?._id) || data[0]);
+        const chosen = data.find((o) => o._id === selectedOrder?._id) || data[0];
+        setSelectedOrder(chosen);
+        setPayMethod(chosen.paymentMethod || 'QRIS SkillMart');
       }
     } catch (err) {
       setMsg({ type: 'error', text: err.message });
@@ -162,7 +181,10 @@ export default function OrdersPage({ user }) {
                 <div
                   key={ord._id}
                   className={`order-list-item ${active ? 'active' : ''}`}
-                  onClick={() => setSelectedOrder(ord)}
+                  onClick={() => {
+                    setSelectedOrder(ord);
+                    setPayMethod(ord.paymentMethod || 'QRIS SkillMart');
+                  }}
                 >
                   <img src={media.main} alt={ord.service?.title} className="order-thumb" />
                   <div style={{ flex: 1, minWidth: 0 }}>
@@ -188,6 +210,7 @@ export default function OrdersPage({ user }) {
             const fee = selectedOrder.platformFee || Math.round((basePrice * feeRate) / 100);
             const total = selectedOrder.totalAmount || basePrice + fee;
             const isPaid = selectedOrder.paymentStatus === 'Lunas (Escrow SkillMart)';
+            const isProviderOfThisOrder = checkIsProviderOfOrder(selectedOrder, user);
 
             return (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
@@ -232,29 +255,37 @@ export default function OrdersPage({ user }) {
                     </div>
                   </div>
 
+                  {/* Panel Pembayaran Lengkap dengan Barcode QRIS / No Rekening Bank / No E-Wallet */}
                   {!isPaid && (
-                    <div style={{ background: '#fff7ed', border: '1px solid #fed7aa', padding: 14, borderRadius: 10, marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-                      <div>
-                        <strong style={{ color: '#9a3412', fontSize: '0.92rem' }}>💳 Pembayaran via Escrow SkillMart</strong>
-                        <p className="muted" style={{ fontSize: '0.82rem' }}>
-                          Lunasi pembayaran ke rekening bersama SkillMart agar pesanan dapat diselesaikan.
-                        </p>
+                    <div style={{ background: '#fff7ed', border: '1px solid #fed7aa', padding: 14, borderRadius: 10, marginBottom: 14 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+                        <div>
+                          <strong style={{ color: '#9a3412', fontSize: '0.94rem' }}>💳 Pembayaran via Escrow SkillMart</strong>
+                          <p className="muted" style={{ fontSize: '0.82rem' }}>
+                            Pilih metode pembayaran di bawah untuk menampilkan Barcode QRIS, Nomor Rekening Bank, atau Nomor E-Wallet resmi SkillMart.
+                          </p>
+                        </div>
+                        <div style={{ display: 'flex', gap: 8 }}>
+                          <select
+                            className="input"
+                            style={{ width: 'auto', fontSize: '0.85rem' }}
+                            value={payMethod}
+                            onChange={(e) => setPayMethod(e.target.value)}
+                          >
+                            <option value="QRIS SkillMart">QRIS SkillMart (Scan Barcode)</option>
+                            <option value="Virtual Account Bank">Virtual Account Bank (BCA/Mandiri/BRI)</option>
+                            <option value="E-Wallet SkillPay">E-Wallet SkillPay (DANA/GoPay/OVO)</option>
+                          </select>
+                          {!isProviderOfThisOrder && (
+                            <button className="btn btn-primary btn-sm" onClick={() => handlePayOrder(selectedOrder._id)}>
+                              Konfirmasi Bayar ({formatRp(total)})
+                            </button>
+                          )}
+                        </div>
                       </div>
-                      <div style={{ display: 'flex', gap: 8 }}>
-                        <select
-                          className="input"
-                          style={{ width: 'auto', fontSize: '0.85rem' }}
-                          value={payMethod}
-                          onChange={(e) => setPayMethod(e.target.value)}
-                        >
-                          <option value="QRIS SkillMart">QRIS SkillMart</option>
-                          <option value="Virtual Account Bank">Virtual Account Bank</option>
-                          <option value="E-Wallet SkillPay">E-Wallet SkillPay</option>
-                        </select>
-                        <button className="btn btn-primary btn-sm" onClick={() => handlePayOrder(selectedOrder._id)}>
-                          Bayar Sekarang ({formatRp(total)})
-                        </button>
-                      </div>
+
+                      {/* Tampilkan Barcode QRIS / Nomor Rekening / Nomor E-Wallet */}
+                      <PaymentInfoBox method={payMethod} amount={total} />
                     </div>
                   )}
 
@@ -263,18 +294,34 @@ export default function OrdersPage({ user }) {
                     <p style={{ fontSize: '0.92rem' }}>{selectedOrder.requirementDescription}</p>
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-                    <span className="muted" style={{ fontSize: '0.85rem' }}>Ubah Status Pengerjaan:</span>
-                    <select
-                      className="input"
-                      style={{ width: 'auto', fontWeight: 600 }}
-                      value={selectedOrder.status}
-                      onChange={(e) => handleStatusChange(selectedOrder._id, e.target.value)}
-                    >
-                      {STATUS_OPTIONS.map((st) => (
-                        <option key={st} value={st}>{st}</option>
-                      ))}
-                    </select>
+                  {/* Hak Akses Ubah Status Pengerjaan: HANYA Penyedia Jasa (Pelanggan hanya melihat status) */}
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, paddingTop: 8, borderTop: '1px solid #e5e0d8' }}>
+                    {isProviderOfThisOrder ? (
+                      <>
+                        <span className="muted" style={{ fontSize: '0.85rem' }}>
+                          🛠️ <strong>Panel Penyedia Jasa — Ubah Status Pengerjaan:</strong>
+                        </span>
+                        <select
+                          className="input"
+                          style={{ width: 'auto', fontWeight: 600 }}
+                          value={selectedOrder.status}
+                          onChange={(e) => handleStatusChange(selectedOrder._id, e.target.value)}
+                        >
+                          {STATUS_OPTIONS.map((st) => (
+                            <option key={st} value={st}>{st}</option>
+                          ))}
+                        </select>
+                      </>
+                    ) : (
+                      <>
+                        <span className="muted" style={{ fontSize: '0.85rem' }}>
+                          Status Pengerjaan (diperbarui oleh Penyedia Jasa <strong>{selectedOrder.provider?.name}</strong>):
+                        </span>
+                        <span className={`badge ${getBadgeClass(selectedOrder.status)}`} style={{ fontSize: '0.88rem', padding: '6px 14px' }}>
+                          {selectedOrder.status}
+                        </span>
+                      </>
+                    )}
                   </div>
                 </div>
 
@@ -323,9 +370,13 @@ export default function OrdersPage({ user }) {
                       Pengalamanmu membantu pelanggan lain memilih penyedia jasa terbaik.
                     </p>
 
-                    {selectedOrder.status !== 'Selesai' ? (
+                    {isProviderOfThisOrder ? (
+                      <div className="alert" style={{ background: '#faf8f5', border: '1px solid #e5e0d8', fontSize: '0.84rem' }}>
+                        Ulasan dan rating bintang hanya dapat diisi oleh <strong>Pelanggan</strong> setelah pekerjaan selesai.
+                      </div>
+                    ) : selectedOrder.status !== 'Selesai' ? (
                       <div className="alert alert-error" style={{ fontSize: '0.84rem' }}>
-                        Pastikan pembayaran sudah <strong>Lunas</strong> dan ubah status menjadi <strong>"Selesai"</strong> terlebih dahulu untuk memberi ulasan.
+                        Ulasan dapat diberikan setelah pembayaran <strong>Lunas</strong> dan penyedia jasa mengubah status pesanan menjadi <strong>"Selesai"</strong>.
                       </div>
                     ) : (
                       <form onSubmit={handleReviewSubmit}>

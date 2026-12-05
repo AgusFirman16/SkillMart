@@ -6,6 +6,7 @@ import {
   saveCustomServiceImage,
   getAvatarUrl,
 } from '../utils/images';
+import PaymentInfoBox from '../components/PaymentInfoBox';
 
 // Fungsi pengecekan berlapis: apakah jasa ini milik user yang sedang login (cek _id, email, nama sama, atau potongan nama seperti "Agus" & "Agus Firman")
 function checkIsOwnService(svc, currentUser) {
@@ -442,22 +443,26 @@ export default function CatalogPage({ user, onRequireLogin, onOrderSuccess }) {
                     value={orderForm.paymentMethod}
                     onChange={(e) => setOrderForm({ ...orderForm, paymentMethod: e.target.value })}
                   >
-                    <option value="QRIS SkillMart">QRIS SkillMart (Otomatis)</option>
+                    <option value="QRIS SkillMart">QRIS SkillMart (Scan Barcode)</option>
                     <option value="Virtual Account Bank">Virtual Account Bank (BCA/Mandiri/BRI)</option>
-                    <option value="E-Wallet SkillPay">E-Wallet SkillPay (GoPay/OVO/DANA)</option>
+                    <option value="E-Wallet SkillPay">E-Wallet SkillPay (DANA/GoPay/OVO)</option>
                   </select>
                 </div>
+
+                {/* Menampilkan Barcode QRIS / Nomor Rekening Bank / Nomor E-Wallet sesuai pilihan */}
+                <PaymentInfoBox method={orderForm.paymentMethod} amount={totalPay} />
+
                 <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.84rem', marginBottom: 14, cursor: 'pointer' }}>
                   <input
                     type="checkbox"
                     checked={orderForm.payNow}
                     onChange={(e) => setOrderForm({ ...orderForm, payNow: e.target.checked })}
                   />
-                  Bayar langsung sekarang ke Escrow SkillMart
+                  Saya sudah scan/transfer sekarang ke Escrow SkillMart
                 </label>
 
                 <button type="submit" className="btn btn-primary" style={{ width: '100%', padding: 12 }}>
-                  {user ? `💳 Bayar & Pesan (${formatRp(totalPay)})` : 'Masuk untuk Memesan'}
+                  {user ? `💳 Konfirmasi & Pesan (${formatRp(totalPay)})` : 'Masuk untuk Memesan'}
                 </button>
               </form>
             )}

@@ -73,7 +73,7 @@ router.post('/', protect, async (req, res) => {
     const service = await Service.findById(targetServiceId).populate('provider', 'name email isPremium');
     if (!service) return res.status(404).json({ message: 'Jasa tidak ditemukan' });
 
-    // REVISI DOSEN NO. 1: Penyedia jasa tidak boleh memesan layanan jasanya sendiri (cek _id, email, kemiripan nama seperti "Agus" & "Agus Firman", serta role penyedia)
+    // REVISI DOSEN NO. 1: Penyedia jasa tidak boleh memesan layanan jasanya sendiri
     const providerIdStr = service.provider?._id
       ? service.provider._id.toString()
       : service.provider.toString();
@@ -102,7 +102,7 @@ router.post('/', protect, async (req, res) => {
     // REVISI DOSEN NO. 2 & 3: Perhitungan Biaya Layanan Platform SkillMart (10% Reguler, 5% untuk Akun Premium)
     const isProviderPremium = Boolean(service.provider?.isPremium);
     const basePrice = Number(service.price || 0);
-    const feeRate = isProviderPremium ? 5 : 10; // Potongan biaya admin 50% untuk penyedia Akun Premium
+    const feeRate = isProviderPremium ? 5 : 10;
     const platformFee = Math.round((basePrice * feeRate) / 100);
     const totalAmount = basePrice + platformFee;
     const providerEarnings = basePrice;
@@ -148,7 +148,6 @@ router.put('/:id/pay', protect, async (req, res) => {
       return res.status(400).json({ message: 'Pesanan ini sudah lunas dibayar' });
     }
 
-    // Jika order lama belum punya rincian harga, hitung otomatis
     if (!order.totalAmount) {
       const basePrice = Number(order.service?.price || 0);
       order.servicePrice = basePrice;
@@ -173,7 +172,7 @@ router.put('/:id/pay', protect, async (req, res) => {
   }
 });
 
-// PUT /api/orders/:id (Diproteksi JWT - Update status pengerjaan)
+// PUT /api/orders/:id (Diproteksi JWT - Update status pengerjaan HANYA oleh Penyedia Jasa / Admin)
 router.put('/:id', protect, async (req, res) => {
   try {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
@@ -183,7 +182,16 @@ router.put('/:id', protect, async (req, res) => {
     const order = await Order.findById(req.params.id);
     if (!order) return res.status(404).json({ message: 'Pesanan tidak ditemukan' });
 
+    const isOrderProvider = order.provider.toString() === req.user._id.toString();
+    const isProviderOrAdmin = isOrderProvider || req.user.role === 'penyedia' || req.user.role === 'admin';
+
     if (req.body.status) {
+      if (!isProviderOrAdmin) {
+        return res.status(403).json({
+          message: 'Hanya Penyedia Jasa yang berhak mengubah status pengerjaan pesanan!'
+        });
+      }
+
       const matchedStatus = VALID_STATUSES.find(
         (s) => s.toLowerCase() === String(req.body.status).trim().toLowerCase()
       );
