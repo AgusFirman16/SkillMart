@@ -99,10 +99,11 @@ router.post('/', protect, async (req, res) => {
       });
     }
 
-    // REVISI DOSEN NO. 2 & 3: Perhitungan Biaya Layanan Platform SkillMart (10% Reguler, 5% untuk Akun Premium)
+    // REVISI DOSEN NO. 2 & 3: Perhitungan Biaya Layanan Platform SkillMart (10% Reguler, 5% jika Penyedia Seller PRO atau Pelanggan Member VIP PRO)
     const isProviderPremium = Boolean(service.provider?.isPremium);
+    const isCustomerPremium = Boolean(req.user?.isPremium);
     const basePrice = Number(service.price || 0);
-    const feeRate = isProviderPremium ? 5 : 10;
+    const feeRate = isProviderPremium || isCustomerPremium ? 5 : 10;
     const platformFee = Math.round((basePrice * feeRate) / 100);
     const totalAmount = basePrice + platformFee;
     const providerEarnings = basePrice;

@@ -42,6 +42,7 @@ export default function ProfilePage({ onLogout, onUserUpdated }) {
   };
 
   const planAmount = selectedPlan === 'Tahunan' ? 399000 : 49000;
+  const isProvider = profile?.role === 'penyedia';
 
   return (
     <div className="container" style={{ maxWidth: 820 }}>
@@ -81,11 +82,13 @@ export default function ProfilePage({ onLogout, onUserUpdated }) {
                       <h2 style={{ fontSize: '1.4rem' }}>{profile.name}</h2>
                       {profile.isPremium && (
                         <span className="badge" style={{ background: '#f59e0b', color: '#fff' }}>
-                          ★ SKILLMART PRO ({profile.premiumPlan})
+                          ★ {isProvider ? 'SELLER PRO' : 'MEMBER VIP PRO'} ({profile.premiumPlan})
                         </span>
                       )}
                     </div>
-                    <span className="badge badge-maroon" style={{ textTransform: 'capitalize' }}>{profile.role}</span>
+                    <span className="badge badge-maroon" style={{ textTransform: 'capitalize' }}>
+                      {isProvider ? 'Penyedia Jasa' : 'Pelanggan (Pemesan Jasa)'}
+                    </span>
                   </div>
                 </div>
 
@@ -97,68 +100,106 @@ export default function ProfilePage({ onLogout, onUserUpdated }) {
               <div style={{ display: 'grid', gap: 10, fontSize: '0.94rem', background: '#faf8f5', padding: 16, borderRadius: 10, border: '1px solid #e5e0d8' }}>
                 <div><strong>Alamat Email:</strong> {profile.email}</div>
                 <div><strong>Kontak / WhatsApp:</strong> {profile.contact || '-'}</div>
-                <div><strong>Bio &amp; Keahlian:</strong> {profile.bio || 'Anggota Komunitas Profesional SkillMart'}</div>
+                <div>
+                  <strong>{isProvider ? 'Bio & Keahlian Jasa:' : 'Profil Pelanggan:'}</strong>{' '}
+                  {profile.bio || (isProvider ? 'Penyedia Jasa Profesional SkillMart' : 'Pelanggan Terdaftar SkillMart')}
+                </div>
                 <div>
                   <strong>Status Keanggotaan:</strong>{' '}
                   {profile.isPremium
-                    ? `Akun Premium (${profile.premiumPlan}) — Aktif hingga ${new Date(profile.premiumUntil).toLocaleDateString('id-ID')}`
+                    ? `Akun Premium ${isProvider ? 'Seller PRO' : 'Member VIP'} (${profile.premiumPlan}) — Aktif hingga ${new Date(profile.premiumUntil).toLocaleDateString('id-ID')}`
                     : 'Akun Reguler (Free)'}
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Kartu Langganan Akun Premium (Revisi Dosen No. 3: Penghasilan SkillMart dari Akun Premium) */}
+          {/* Kartu Langganan Akun Premium (Disesuaikan otomatis berdasarkan Role: Penyedia Jasa vs Pelanggan) */}
           <div className="card card-padded" style={{ border: '2px solid #f59e0b', background: 'linear-gradient(135deg, #fffbeb 0%, #ffffff 100%)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', flexWrap: 'wrap', gap: 12 }}>
               <div>
                 <span className="badge" style={{ background: '#f59e0b', color: '#fff', marginBottom: 6 }}>
-                  ★ MONETISASI &amp; FITUR UNGGULAN SKILLMART
+                  ★ {isProvider ? 'LANGGANAN KHUSUS PENYEDIA JASA' : 'LANGGANAN KHUSUS PELANGGAN VIP'}
                 </span>
-                <h3 style={{ fontSize: '1.3rem', fontWeight: 800 }}>SkillMart Premium (PRO)</h3>
+                <h3 style={{ fontSize: '1.3rem', fontWeight: 800 }}>
+                  {isProvider ? 'SkillMart Seller PRO (Penyedia Jasa)' : 'SkillMart Member VIP (Pelanggan PRO)'}
+                </h3>
                 <p className="muted" style={{ fontSize: '0.9rem', marginTop: 2 }}>
-                  Tingkatkan visibilitas katalog jasamu dan nikmati potongan biaya layanan platform 50%!
+                  {isProvider
+                    ? 'Tingkatkan visibilitas katalog layanan jasamu di urutan teratas dan nikmati potongan komisi platform 50%!'
+                    : 'Hemat biaya layanan platform 50% di setiap pemesanan jasa dan nikmati perlindungan Escrow prioritas!'}
                 </p>
               </div>
               {profile.isPremium && (
                 <span className="badge badge-green" style={{ fontSize: '0.88rem', padding: '6px 14px' }}>
-                  ✔ Akun PRO Aktif ({profile.premiumPlan})
+                  ✔ {isProvider ? 'Seller PRO' : 'Member VIP'} Aktif ({profile.premiumPlan})
                 </span>
               )}
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, margin: '16px 0' }}>
-              <div style={{ background: '#fff', padding: 12, borderRadius: 10, border: '1px solid #fde68a', fontSize: '0.85rem' }}>
-                <strong>🚀 Prioritas Katalog Utama</strong>
-                <p className="muted" style={{ marginTop: 4 }}>
-                  Jasa Anda otomatis tampil di posisi teratas pencarian pelanggan dengan lencana ★ PRO.
-                </p>
+            {isProvider ? (
+              /* Benefit Khusus Penyedia Jasa */
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, margin: '16px 0' }}>
+                <div style={{ background: '#fff', padding: 12, borderRadius: 10, border: '1px solid #fde68a', fontSize: '0.85rem' }}>
+                  <strong>🚀 Prioritas Katalog Utama</strong>
+                  <p className="muted" style={{ marginTop: 4 }}>
+                    Layanan jasa Anda otomatis tampil di posisi paling atas katalog pencarian dengan lencana ★ PRO.
+                  </p>
+                </div>
+                <div style={{ background: '#fff', padding: 12, borderRadius: 10, border: '1px solid #fde68a', fontSize: '0.85rem' }}>
+                  <strong>💰 Potongan Komisi Platform 50%</strong>
+                  <p className="muted" style={{ marginTop: 4 }}>
+                    Potongan komisi transaksi SkillMart turun dari 10% menjadi hanya 5% sehingga harga jasa Anda lebih bersaing.
+                  </p>
+                </div>
+                <div style={{ background: '#fff', padding: 12, borderRadius: 10, border: '1px solid #fde68a', fontSize: '0.85rem' }}>
+                  <strong>✔ Lencana Penyedia Terverifikasi</strong>
+                  <p className="muted" style={{ marginTop: 4 }}>
+                    Meningkatkan kepercayaan pelanggan untuk memilih dan memesan layanan jasa Anda.
+                  </p>
+                </div>
               </div>
-              <div style={{ background: '#fff', padding: 12, borderRadius: 10, border: '1px solid #fde68a', fontSize: '0.85rem' }}>
-                <strong>💰 Potongan Biaya Admin 50%</strong>
-                <p className="muted" style={{ marginTop: 4 }}>
-                  Biaya layanan platform turun dari 10% menjadi hanya 5% di setiap transaksi pesanan.
-                </p>
+            ) : (
+              /* Benefit Khusus Pelanggan (Pemesan Jasa) */
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, margin: '16px 0' }}>
+                <div style={{ background: '#fff', padding: 12, borderRadius: 10, border: '1px solid #fde68a', fontSize: '0.85rem' }}>
+                  <strong>💸 Diskon Biaya Admin 50%</strong>
+                  <p className="muted" style={{ marginTop: 4 }}>
+                    Biaya layanan platform saat Anda memesan jasa apa pun turun dari 10% menjadi hanya 5% di setiap transaksi!
+                  </p>
+                </div>
+                <div style={{ background: '#fff', padding: 12, borderRadius: 10, border: '1px solid #fde68a', fontSize: '0.85rem' }}>
+                  <strong>🛡️ Garansi Revisi &amp; Escrow Prioritas</strong>
+                  <p className="muted" style={{ marginTop: 4 }}>
+                    Dana Anda dilindungi penuh di Escrow SkillMart dengan jaminan pengembalian 100% jika pesanan tidak sesuai.
+                  </p>
+                </div>
+                <div style={{ background: '#fff', padding: 12, borderRadius: 10, border: '1px solid #fde68a', fontSize: '0.85rem' }}>
+                  <strong>⚡ Antrean Pesanan Prioritas (VIP)</strong>
+                  <p className="muted" style={{ marginTop: 4 }}>
+                    Pesanan Anda ditandai sebagai Pelanggan VIP PRO sehingga direspons dan dikerjakan lebih cepat oleh penyedia jasa.
+                  </p>
+                </div>
               </div>
-              <div style={{ background: '#fff', padding: 12, borderRadius: 10, border: '1px solid #fde68a', fontSize: '0.85rem' }}>
-                <strong>✔ Lencana Terverifikasi PRO</strong>
-                <p className="muted" style={{ marginTop: 4 }}>
-                  Meningkatkan kepercayaan pelanggan untuk memilih layanan jasa Anda.
-                </p>
-              </div>
-            </div>
+            )}
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10, marginTop: 12 }}>
               <div>
-                <label className="form-label">Pilih Paket Langganan PRO</label>
+                <label className="form-label">
+                  Pilih Paket {isProvider ? 'Seller PRO' : 'Member VIP'}
+                </label>
                 <select
                   className="input"
                   style={{ fontWeight: 600 }}
                   value={selectedPlan}
                   onChange={(e) => setSelectedPlan(e.target.value)}
                 >
-                  <option value="Bulanan">Paket PRO Bulanan — Rp49.000 / bulan</option>
-                  <option value="Tahunan">Paket PRO Tahunan — Rp399.000 / tahun (Hemat 32%)</option>
+                  <option value="Bulanan">
+                    Paket {isProvider ? 'Seller PRO' : 'Member VIP'} Bulanan — Rp49.000 / bulan
+                  </option>
+                  <option value="Tahunan">
+                    Paket {isProvider ? 'Seller PRO' : 'Member VIP'} Tahunan — Rp399.000 / tahun (Hemat 32%)
+                  </option>
                 </select>
               </div>
               <div>
@@ -188,8 +229,8 @@ export default function ProfilePage({ onLogout, onUserUpdated }) {
               {loadingUpgrade
                 ? 'Memproses Pembayaran...'
                 : profile.isPremium
-                ? `Perpanjang / Ubah Paket PRO (Rp${planAmount.toLocaleString('id-ID')})`
-                : `★ Bayar & Upgrade ke Akun Premium Sekarang (Rp${planAmount.toLocaleString('id-ID')})`}
+                ? `Perpanjang Paket ${isProvider ? 'Seller PRO' : 'Member VIP'} (Rp${planAmount.toLocaleString('id-ID')})`
+                : `★ Bayar & Upgrade ke ${isProvider ? 'Seller PRO' : 'Member VIP'} Sekarang (Rp${planAmount.toLocaleString('id-ID')})`}
             </button>
           </div>
         </div>

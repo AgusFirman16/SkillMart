@@ -252,8 +252,10 @@ export default function CatalogPage({ user, onRequireLogin, onOrderSuccess }) {
     const isProviderRole = user?.role === 'penyedia';
     const isBlockedFromOrdering = isOwnService || isProviderRole;
     const isProviderPremium = Boolean(detailService.provider?.isPremium);
+    const isCustomerPremium = Boolean(user?.isPremium);
+    const hasFeeDiscount = isProviderPremium || isCustomerPremium;
     const basePrice = Number(detailService.price || 0);
-    const feeRate = isProviderPremium ? 5 : 10;
+    const feeRate = hasFeeDiscount ? 5 : 10;
     const platformFee = Math.round((basePrice * feeRate) / 100);
     const totalPay = basePrice + platformFee;
 
@@ -378,7 +380,9 @@ export default function CatalogPage({ user, onRequireLogin, onOrderSuccess }) {
                 <strong>{formatRp(basePrice)}</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4, color: '#7a1c24' }}>
-                <span>Biaya Layanan SkillMart ({feeRate}%):</span>
+                <span>
+                  Biaya Layanan SkillMart ({feeRate}%{hasFeeDiscount ? ' Diskon PRO' : ''}):
+                </span>
                 <strong>+{formatRp(platformFee)}</strong>
               </div>
               <hr style={{ border: 'none', borderTop: '1px dashed #d6d3cd', margin: '6px 0' }} />
@@ -528,7 +532,7 @@ export default function CatalogPage({ user, onRequireLogin, onOrderSuccess }) {
               ))}
             </div>
 
-            {user && (
+            {user && (user.role === 'penyedia' || user.role === 'admin') && (
               <button className="btn btn-outline btn-sm" style={{ width: '100%', marginTop: 12 }} onClick={() => setShowCategoryModal(true)}>
                 + Tambah Kategori
               </button>
