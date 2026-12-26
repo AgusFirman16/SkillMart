@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api } from '../api/api';
-import { LOGIN_HERO_IMAGE, getAvatarUrl } from '../utils/images';
+import { LOGIN_HERO_IMAGE } from '../utils/images';
 
 export default function LoginPage({ onSuccess, onBackToCatalog }) {
   const [isRegister, setIsRegister] = useState(false);
@@ -25,12 +25,17 @@ export default function LoginPage({ onSuccess, onBackToCatalog }) {
         : await api.login({ email: form.email, password: form.password });
 
       localStorage.setItem('skillmart_token', data.token);
-      localStorage.setItem('skillmart_user', JSON.stringify({
-        _id: data._id,
-        name: data.name,
-        email: data.email,
-        role: data.role,
-      }));
+      localStorage.setItem(
+        'skillmart_user',
+        JSON.stringify({
+          _id: data._id,
+          name: data.name,
+          email: data.email,
+          role: data.role,
+          isPremium: data.isPremium,
+          premiumPlan: data.premiumPlan,
+        })
+      );
       onSuccess(data);
     } catch (err) {
       setError(err.message);
@@ -45,56 +50,56 @@ export default function LoginPage({ onSuccess, onBackToCatalog }) {
         <div className="auth-hero-overlay" />
 
         <div className="auth-hero-content" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div className="brand-icon" style={{ background: '#fff', color: '#7a1c24' }}>✦</div>
-            <span style={{ fontSize: '1.35rem', fontWeight: 800 }}>SkillMart</span>
+          <div className="fv-logo fv-logo--white" onClick={onBackToCatalog}>
+            <span>skillmart</span>
+            <span className="fv-logo-dot">.</span>
           </div>
           <button
+            type="button"
             className="btn btn-sm"
-            style={{ background: 'rgba(255,255,255,0.2)', color: '#fff', backdropFilter: 'blur(4px)' }}
+            style={{ background: 'rgba(255,255,255,0.16)', color: '#fff', border: '1px solid rgba(255,255,255,0.3)' }}
             onClick={onBackToCatalog}
           >
-            ← Lihat Katalog
+            Kembali ke beranda
           </button>
         </div>
 
-        <div className="auth-hero-content" style={{ maxWidth: 500, marginTop: 'auto' }}>
-          <span className="badge" style={{ background: 'rgba(255,255,255,0.2)', color: '#fff', marginBottom: 14 }}>
-            📍 MARKETPLACE KEAHLIAN LOKAL
-          </span>
-          <h1 style={{ fontSize: '2.5rem', fontWeight: 800, lineHeight: 1.18, marginBottom: 14 }}>
-            Temukan keahlian terbaik, lebih dekat dari yang kamu kira.
+        <div className="auth-hero-content" style={{ maxWidth: 460, marginTop: 'auto' }}>
+          <h1 style={{ fontSize: '2.45rem', fontWeight: 600, lineHeight: 1.2, marginBottom: 20, letterSpacing: '-0.02em' }}>
+            Mulai sukses lebih cepat bersama SkillMart
           </h1>
-          <p style={{ fontSize: '1rem', opacity: 0.9, marginBottom: 22 }}>
-            Dari analisa pasar modal, pembuatan website, desain poster, hingga servis laptop—temukan penyedia jasa lokal tepercaya untuk setiap kebutuhanmu.
-          </p>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{ display: 'flex' }}>
-              {['Agus F', 'Paber B', 'Abi T'].map((n, i) => (
-                <img
-                  key={n}
-                  src={getAvatarUrl(n)}
-                  alt={n}
-                  style={{ width: 32, height: 32, borderRadius: '50%', border: '2px solid #fff', marginLeft: i > 0 ? -10 : 0 }}
-                />
-              ))}
-            </div>
-            <span style={{ fontSize: '0.86rem', opacity: 0.95 }}>
-              Dipercaya <strong>2.500+ pengguna</strong> di komunitas lokal
-            </span>
-          </div>
+          <ul style={{ listStyle: 'none', display: 'grid', gap: 12, fontSize: '0.98rem', color: 'rgba(255,255,255,0.92)' }}>
+            <li>✓ Ribuan pilihan keahlian lokal di berbagai kategori</li>
+            <li>✓ Pembayaran aman melalui Escrow resmi SkillMart</li>
+            <li>✓ Pantau status pesanan dari awal hingga selesai</li>
+          </ul>
         </div>
       </div>
 
       <div className="auth-form-panel">
         <div className="auth-box">
-          <h2 style={{ fontSize: '1.85rem', fontWeight: 800, marginBottom: 6 }}>
-            {isRegister ? 'Buat Akun SkillMart' : 'Selamat datang kembali'}
+          <h2 style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--fv-text-strong)', marginBottom: 6, letterSpacing: '-0.02em' }}>
+            {isRegister ? 'Buat akun baru' : 'Masuk ke akun Anda'}
           </h2>
-          <p className="muted" style={{ marginBottom: 22 }}>
-            {isRegister
-              ? 'Daftar sebagai Pelanggan atau Penyedia Jasa profesional.'
-              : 'Masuk untuk melanjutkan pesanan dan menemukan jasa terbaik.'}
+          <p className="muted" style={{ marginBottom: 24 }}>
+            {isRegister ? 'Sudah punya akun?' : 'Belum punya akun?'}{' '}
+            <button
+              type="button"
+              onClick={() => {
+                setIsRegister(!isRegister);
+                setError('');
+              }}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: 'var(--fv-accent-bright)',
+                fontWeight: 700,
+                textDecoration: 'underline',
+                cursor: 'pointer',
+              }}
+            >
+              {isRegister ? 'Masuk di sini' : 'Gabung di sini'}
+            </button>
           </p>
 
           {error && <div className="alert alert-error">{error}</div>}
@@ -103,7 +108,7 @@ export default function LoginPage({ onSuccess, onBackToCatalog }) {
             {isRegister && (
               <>
                 <div className="form-group">
-                  <label className="form-label">Nama Lengkap</label>
+                  <label className="form-label">Nama lengkap</label>
                   <input
                     className="input"
                     required
@@ -113,14 +118,14 @@ export default function LoginPage({ onSuccess, onBackToCatalog }) {
                   />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Peran Akun</label>
+                  <label className="form-label">Peran akun</label>
                   <select
                     className="input"
                     value={form.role}
                     onChange={(e) => setForm({ ...form, role: e.target.value })}
                   >
-                    <option value="pelanggan">Pelanggan (Pencari Jasa)</option>
-                    <option value="penyedia">Penyedia Jasa (Freelancer)</option>
+                    <option value="pelanggan">Pelanggan (Pencari jasa)</option>
+                    <option value="penyedia">Penyedia jasa (Freelancer)</option>
                   </select>
                 </div>
               </>
@@ -145,7 +150,7 @@ export default function LoginPage({ onSuccess, onBackToCatalog }) {
                 className="input"
                 required
                 minLength={6}
-                placeholder="Masukkan kata sandi"
+                placeholder="Minimal 6 karakter"
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
               />
@@ -163,7 +168,7 @@ export default function LoginPage({ onSuccess, onBackToCatalog }) {
                   />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Bio &amp; Keahlian Singkat</label>
+                  <label className="form-label">Bio &amp; keahlian singkat</label>
                   <input
                     className="input"
                     placeholder="Contoh: Analis Pasar Modal & Web Developer"
@@ -174,20 +179,18 @@ export default function LoginPage({ onSuccess, onBackToCatalog }) {
               </>
             )}
 
-            <button className="btn btn-primary" style={{ width: '100%', padding: 12, marginTop: 6 }} disabled={loading}>
-              {loading ? 'Memproses...' : isRegister ? '→ Daftar Sekarang' : '→ Masuk'}
+            <button
+              type="submit"
+              className="btn btn-primary"
+              style={{ width: '100%', padding: 12, marginTop: 8, fontSize: '0.96rem' }}
+              disabled={loading}
+            >
+              {loading ? 'Memproses...' : isRegister ? 'Daftar akun' : 'Masuk'}
             </button>
           </form>
 
-          <p style={{ textAlign: 'center', marginTop: 20, fontSize: '0.9rem' }}>
-            {isRegister ? 'Sudah punya akun?' : 'Belum punya akun?'}{' '}
-            <button
-              type="button"
-              onClick={() => { setIsRegister(!isRegister); setError(''); }}
-              style={{ background: 'none', border: 'none', color: '#7a1c24', fontWeight: 700, cursor: 'pointer' }}
-            >
-              {isRegister ? 'Masuk di sini' : 'Daftar sekarang'}
-            </button>
+          <p className="muted" style={{ fontSize: '0.78rem', marginTop: 22, lineHeight: 1.5 }}>
+            Dengan melanjutkan, Anda menyetujui ketentuan penggunaan dan sistem Escrow resmi SkillMart.
           </p>
         </div>
       </div>

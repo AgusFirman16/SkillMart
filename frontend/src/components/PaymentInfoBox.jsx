@@ -17,14 +17,13 @@ export default function PaymentInfoBox({ method, amount }) {
     return (
       <div
         style={{
-          background: '#ffffff',
-          border: '2px solid #7a1c24',
-          borderRadius: 12,
+          background: 'var(--fv-surface)',
+          border: '1.5px solid var(--fv-accent)',
+          borderRadius: 10,
           padding: 14,
           textAlign: 'center',
           marginTop: 8,
-          marginBottom: 12,
-          boxShadow: '0 4px 12px rgba(122,28,36,0.08)',
+          marginBottom: 14,
         }}
       >
         <div
@@ -32,55 +31,49 @@ export default function PaymentInfoBox({ method, amount }) {
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            borderBottom: '1px solid #e5e0d8',
+            borderBottom: '1px solid var(--fv-border)',
             paddingBottom: 8,
             marginBottom: 10,
           }}
         >
-          <span style={{ fontWeight: 900, fontSize: '0.95rem', color: '#7a1c24', letterSpacing: 1 }}>
+          <span style={{ fontWeight: 800, fontSize: '0.92rem', color: 'var(--fv-text-strong)', letterSpacing: '0.04em' }}>
             QRIS
           </span>
-          <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#6b7280' }}>
+          <span style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--fv-muted)' }}>
             GPN • Standar Pembayaran Nasional
           </span>
         </div>
 
-        <div style={{ fontWeight: 800, fontSize: '0.92rem', color: '#111827' }}>
+        <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--fv-text-strong)' }}>
           SKILLMART ESCROW OFFICIAL
         </div>
-        <div style={{ fontSize: '0.75rem', color: '#6b7280', marginBottom: 8 }}>
+        <div style={{ fontSize: '0.74rem', color: 'var(--fv-muted)', marginBottom: 8 }}>
           NMID: ID10260088240144 • Palembang
         </div>
 
-        {/* Barcode QR Code SVG */}
+        {/* Keep QR container white so QR scanners read cleanly */}
         <div
           style={{
             display: 'inline-block',
             padding: 10,
-            background: '#fff',
-            border: '1px solid #d1d5db',
+            background: '#ffffff',
             borderRadius: 8,
           }}
         >
-          <svg width="148" height="148" viewBox="0 0 29 29" shapeRendering="crispEdges">
+          <svg width="144" height="144" viewBox="0 0 29 29" shapeRendering="crispEdges">
             <rect width="29" height="29" fill="#ffffff" />
-            {/* Finder Pattern Top-Left */}
-            <rect x="1" y="1" width="7" height="7" fill="#111827" />
+            <rect x="1" y="1" width="7" height="7" fill="#160a2e" />
             <rect x="2" y="2" width="5" height="5" fill="#ffffff" />
-            <rect x="3" y="3" width="3" height="3" fill="#7a1c24" />
-            {/* Finder Pattern Top-Right */}
-            <rect x="21" y="1" width="7" height="7" fill="#111827" />
+            <rect x="3" y="3" width="3" height="3" fill="#7c3aed" />
+            <rect x="21" y="1" width="7" height="7" fill="#160a2e" />
             <rect x="22" y="2" width="5" height="5" fill="#ffffff" />
-            <rect x="23" y="3" width="3" height="3" fill="#7a1c24" />
-            {/* Finder Pattern Bottom-Left */}
-            <rect x="1" y="21" width="7" height="7" fill="#111827" />
+            <rect x="23" y="3" width="3" height="3" fill="#7c3aed" />
+            <rect x="1" y="21" width="7" height="7" fill="#160a2e" />
             <rect x="2" y="22" width="5" height="5" fill="#ffffff" />
-            <rect x="3" y="23" width="3" height="3" fill="#7a1c24" />
-            {/* Alignment Pattern */}
-            <rect x="20" y="20" width="5" height="5" fill="#111827" />
+            <rect x="3" y="23" width="3" height="3" fill="#7c3aed" />
+            <rect x="20" y="20" width="5" height="5" fill="#160a2e" />
             <rect x="21" y="21" width="3" height="3" fill="#ffffff" />
-            <rect x="22" y="22" width="1" height="1" fill="#111827" />
-            {/* Timing & Data Modules */}
+            <rect x="22" y="22" width="1" height="1" fill="#160a2e" />
             {[
               [9,1],[11,1],[14,1],[16,1],[18,1],
               [9,2],[12,2],[15,2],[19,2],
@@ -108,18 +101,18 @@ export default function PaymentInfoBox({ method, amount }) {
               [10,26],[11,26],[15,26],[18,26],[20,26],[23,26],[25,26],[27,26],
               [9,27],[13,27],[16,27],[19,27],[22,27],[24,27],[26,27],
             ].map(([x, y], i) => (
-              <rect key={i} x={x} y={y} width="1" height="1" fill="#111827" />
+              <rect key={i} x={x} y={y} width="1" height="1" fill="#160a2e" />
             ))}
           </svg>
         </div>
 
         {amount !== undefined && (
-          <div style={{ marginTop: 8, fontSize: '0.88rem', fontWeight: 700, color: '#7a1c24' }}>
-            Nominal Scan: {formatRp(amount)}
+          <div style={{ marginTop: 8, fontSize: '0.88rem', fontWeight: 700, color: 'var(--fv-accent-bright)' }}>
+            Nominal scan: {formatRp(amount)}
           </div>
         )}
-        <div style={{ fontSize: '0.74rem', color: '#6b7280', marginTop: 4 }}>
-          Scan barcode QRIS di atas melalui aplikasi M-Banking, GoPay, OVO, DANA, atau ShopeePay.
+        <div style={{ fontSize: '0.74rem', color: 'var(--fv-muted)', marginTop: 4 }}>
+          Scan barcode QRIS di atas melalui M-Banking, GoPay, OVO, DANA, atau ShopeePay.
         </div>
       </div>
     );
@@ -134,24 +127,24 @@ export default function PaymentInfoBox({ method, amount }) {
     return (
       <div
         style={{
-          background: '#ffffff',
-          border: '1px solid #d1d5db',
-          borderRadius: 12,
+          background: 'var(--fv-surface)',
+          border: '1px solid var(--fv-border)',
+          borderRadius: 10,
           padding: 12,
           marginTop: 8,
-          marginBottom: 12,
+          marginBottom: 14,
           fontSize: '0.83rem',
         }}
       >
-        <div style={{ fontWeight: 800, color: '#7a1c24', marginBottom: 6 }}>
-          🏦 Nomor Rekening Virtual Account Resmi SkillMart
+        <div style={{ fontWeight: 700, color: 'var(--fv-text-strong)', marginBottom: 6 }}>
+          Nomor Virtual Account resmi SkillMart
         </div>
         {amount !== undefined && (
-          <div style={{ marginBottom: 8, fontSize: '0.82rem' }}>
-            Total Transfer: <strong style={{ color: '#15803d' }}>{formatRp(amount)}</strong>
+          <div style={{ marginBottom: 8, fontSize: '0.82rem', color: 'var(--fv-muted)' }}>
+            Total transfer: <strong style={{ color: 'var(--fv-accent-bright)' }}>{formatRp(amount)}</strong>
           </div>
         )}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {banks.map((b) => (
             <div
               key={b.bank}
@@ -159,26 +152,26 @@ export default function PaymentInfoBox({ method, amount }) {
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
-                background: '#faf8f5',
-                padding: '7px 10px',
-                borderRadius: 8,
-                border: '1px solid #e5e0d8',
+                background: 'var(--fv-card)',
+                padding: '8px 10px',
+                borderRadius: 6,
+                border: '1px solid var(--fv-border)',
               }}
             >
               <div>
-                <div style={{ fontWeight: 700, color: '#111827' }}>{b.bank}</div>
-                <div style={{ fontFamily: 'monospace', fontSize: '0.88rem', fontWeight: 800, color: '#7a1c24' }}>
+                <div style={{ fontWeight: 700, color: 'var(--fv-text-strong)' }}>{b.bank}</div>
+                <div style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--fv-accent-bright)', letterSpacing: '0.02em' }}>
                   {b.no}
                 </div>
-                <div style={{ fontSize: '0.72rem', color: '#6b7280' }}>a.n. {b.name}</div>
+                <div style={{ fontSize: '0.72rem', color: 'var(--fv-muted)' }}>a.n. {b.name}</div>
               </div>
               <button
                 type="button"
                 className="btn btn-outline btn-sm"
-                style={{ fontSize: '0.72rem', padding: '4px 8px' }}
+                style={{ fontSize: '0.74rem', padding: '4px 10px' }}
                 onClick={() => copyText(b.no.replace(/\s+/g, ''), b.bank)}
               >
-                {copied === b.bank ? '✔ Tersalin' : 'Salin'}
+                {copied === b.bank ? 'Tersalin' : 'Salin'}
               </button>
             </div>
           ))}
@@ -187,28 +180,27 @@ export default function PaymentInfoBox({ method, amount }) {
     );
   }
 
-  // Default: E-Wallet SkillPay
   const ewallets = [
     { app: 'DANA / GoPay / OVO / ShopeePay', no: '0812-7890-6600', name: 'SkillMart Official Escrow' },
   ];
   return (
     <div
       style={{
-        background: '#ffffff',
-        border: '1px solid #d1d5db',
-        borderRadius: 12,
+        background: 'var(--fv-surface)',
+        border: '1px solid var(--fv-border)',
+        borderRadius: 10,
         padding: 12,
         marginTop: 8,
-        marginBottom: 12,
+        marginBottom: 14,
         fontSize: '0.83rem',
       }}
     >
-      <div style={{ fontWeight: 800, color: '#7a1c24', marginBottom: 6 }}>
-        📱 Nomor E-Wallet Resmi SkillMart (SkillPay)
+      <div style={{ fontWeight: 700, color: 'var(--fv-text-strong)', marginBottom: 6 }}>
+        Nomor E-Wallet resmi SkillMart (SkillPay)
       </div>
       {amount !== undefined && (
-        <div style={{ marginBottom: 8, fontSize: '0.82rem' }}>
-          Nominal Pembayaran E-Wallet: <strong style={{ color: '#15803d' }}>{formatRp(amount)}</strong>
+        <div style={{ marginBottom: 8, fontSize: '0.82rem', color: 'var(--fv-muted)' }}>
+          Nominal pembayaran: <strong style={{ color: 'var(--fv-accent-bright)' }}>{formatRp(amount)}</strong>
         </div>
       )}
       {ewallets.map((ew) => (
@@ -218,26 +210,26 @@ export default function PaymentInfoBox({ method, amount }) {
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            background: '#faf8f5',
+            background: 'var(--fv-card)',
             padding: '8px 10px',
-            borderRadius: 8,
-            border: '1px solid #e5e0d8',
+            borderRadius: 6,
+            border: '1px solid var(--fv-border)',
           }}
         >
           <div>
-            <div style={{ fontWeight: 700, color: '#111827' }}>{ew.app}</div>
-            <div style={{ fontFamily: 'monospace', fontSize: '0.95rem', fontWeight: 800, color: '#7a1c24' }}>
+            <div style={{ fontWeight: 700, color: 'var(--fv-text-strong)' }}>{ew.app}</div>
+            <div style={{ fontSize: '0.94rem', fontWeight: 700, color: 'var(--fv-accent-bright)' }}>
               {ew.no}
             </div>
-            <div style={{ fontSize: '0.72rem', color: '#6b7280' }}>a.n. {ew.name}</div>
+            <div style={{ fontSize: '0.72rem', color: 'var(--fv-muted)' }}>a.n. {ew.name}</div>
           </div>
           <button
             type="button"
             className="btn btn-outline btn-sm"
-            style={{ fontSize: '0.72rem', padding: '4px 8px' }}
+            style={{ fontSize: '0.74rem', padding: '4px 10px' }}
             onClick={() => copyText('081278906600', 'ewallet')}
           >
-            {copied === 'ewallet' ? '✔ Tersalin' : 'Salin Nomor'}
+            {copied === 'ewallet' ? 'Tersalin' : 'Salin nomor'}
           </button>
         </div>
       ))}

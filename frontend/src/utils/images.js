@@ -78,8 +78,7 @@ export const PRESET_IMAGES = [
   },
 ];
 
-export const LOGIN_HERO_IMAGE =
-  'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1200&q=80';
+export const LOGIN_HERO_IMAGE = '/images/gta6-cover.jpg';
 
 export function getCustomServiceImageMap() {
   try {
@@ -121,7 +120,29 @@ export function resolveServiceMedia(service) {
   return matched;
 }
 
-export function getAvatarUrl(name = 'User') {
-  const encoded = encodeURIComponent(name || 'SkillMart');
-  return `https://ui-avatars.com/api/?name=${encoded}&background=7a1c24&color=fff&bold=true&size=128`;
+const CHARACTER_AVATAR_POOL = [
+  '/images/gta6-lucia.png',
+  '/images/gta6-jason.png',
+  '/images/gta6-raul.png',
+  '/images/gta6-boobie.png',
+  '/images/gta6-drequan.png',
+  '/images/gta6-cal.png',
+  '/images/gta6-brian.png',
+];
+
+export function getAvatarUrl(name = 'User', customAvatar = '') {
+  if (customAvatar) return customAvatar;
+  const lower = String(name || '').toLowerCase();
+  if (lower.includes('lucia')) return '/images/gta6-lucia.png';
+  if (lower.includes('jason')) return '/images/gta6-jason.png';
+  if (lower.includes('raul')) return '/images/gta6-raul.png';
+  if (lower.includes('boobie')) return '/images/gta6-boobie.png';
+  if (lower.includes('dre')) return '/images/gta6-drequan.png';
+  if (lower.includes('cal')) return '/images/gta6-cal.png';
+  if (lower.includes('brian')) return '/images/gta6-brian.png';
+  if (lower.includes('darin')) return '/images/gta6-pro-card.jpg';
+  const sum = String(name || 'SkillMart')
+    .split('')
+    .reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+  return CHARACTER_AVATAR_POOL[sum % CHARACTER_AVATAR_POOL.length];
 }
