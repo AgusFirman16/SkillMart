@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api/api';
 import { resolveServiceMedia, getAvatarUrl } from '../utils/images';
-import { FEATURED_SERVICES, GTA6_CHARACTERS } from '../data/featuredServices';
+import { FEATURED_SERVICES, TALENT_PORTRAITS } from '../data/featuredServices';
 
-const HERO_BG_IMAGE = GTA6_CHARACTERS.cover;
+const HERO_BG_IMAGE = TALENT_PORTRAITS.heroBg;
 
 const QUICK_SEARCHES = [
   { label: 'Buat website landing page untuk bisnis atau UMKM', query: 'web' },
@@ -25,28 +25,28 @@ const ESSENTIALS_DATA = [
     chips: ['Pembuatan Web', 'Dashboard & API', 'Servis IT', 'Les Coding'],
     talents: [
       {
-        name: 'Jason Duval',
+        name: 'Raka Pratama',
         rating: '5.0',
         reviews: '128',
         query: 'web',
         serviceId: 'showcase-web-landing',
-        image: GTA6_CHARACTERS.jason,
+        image: TALENT_PORTRAITS.raka,
       },
       {
-        name: 'Cal Hampton',
+        name: 'Bima Nugroho',
         rating: '4.8',
         reviews: '88',
         query: 'laptop',
         serviceId: 'showcase-laptop-service',
-        image: GTA6_CHARACTERS.cal,
+        image: TALENT_PORTRAITS.bima,
       },
       {
-        name: 'Brian Heder',
+        name: 'Alya Rahma',
         rating: '4.8',
         reviews: '71',
         query: 'foto',
         serviceId: 'showcase-photo-product',
-        image: GTA6_CHARACTERS.brian,
+        image: TALENT_PORTRAITS.alya,
       },
     ],
   },
@@ -57,28 +57,28 @@ const ESSENTIALS_DATA = [
     chips: ['Desain Grafis', 'Desain Brand', 'Video Reels', 'Kampanye Bisnis'],
     talents: [
       {
-        name: 'Lucia Caminos',
+        name: 'Nabila Putri',
         rating: '4.9',
         reviews: '214',
         query: 'desain',
         serviceId: 'showcase-brand-logo',
-        image: GTA6_CHARACTERS.lucia,
+        image: TALENT_PORTRAITS.nabila,
       },
       {
-        name: "Dre'Quan Priest",
+        name: 'Arif Hidayat',
         rating: '4.9',
         reviews: '142',
         query: 'video',
         serviceId: 'showcase-video-reels',
-        image: GTA6_CHARACTERS.drequan,
+        image: TALENT_PORTRAITS.arif,
       },
       {
-        name: 'Boobie Ike',
+        name: 'Sinta Lestari',
         rating: '4.9',
         reviews: '163',
         query: 'marketing',
         serviceId: 'showcase-social-growth',
-        image: GTA6_CHARACTERS.boobie,
+        image: TALENT_PORTRAITS.sinta,
       },
     ],
   },
@@ -89,28 +89,28 @@ const ESSENTIALS_DATA = [
     chips: ['Analisa Pasar', 'Strategi Keuangan', 'Manajemen Brand', 'Konsultasi'],
     talents: [
       {
-        name: 'Raul Bautista',
+        name: 'Dimas Saputra',
         rating: '5.0',
         reviews: '95',
         query: 'trading',
         serviceId: 'showcase-trading-analysis',
-        image: GTA6_CHARACTERS.raul,
+        image: TALENT_PORTRAITS.dimas,
       },
       {
-        name: 'Boobie Ike',
+        name: 'Sinta Lestari',
         rating: '4.9',
         reviews: '163',
         query: 'marketing',
         serviceId: 'showcase-social-growth',
-        image: GTA6_CHARACTERS.boobie,
+        image: TALENT_PORTRAITS.sinta,
       },
       {
-        name: 'Jason Duval',
+        name: 'Raka Pratama',
         rating: '5.0',
         reviews: '64',
         query: 'dashboard',
         serviceId: 'showcase-dashboard-api',
-        image: GTA6_CHARACTERS.jason,
+        image: TALENT_PORTRAITS.raka,
       },
     ],
   },
@@ -180,24 +180,24 @@ const MASONRY_CATEGORIES = [
 
 const FREELANCER_STORIES = [
   {
-    name: 'Lucia Caminos',
-    role: 'Lead Brand Designer • Vice City',
+    name: 'Nabila Putri',
+    role: 'Brand Designer • Palembang',
     quote: 'Identitas visual yang tajam membuat proyek Anda langsung dipercaya sejak pandangan pertama.',
-    image: GTA6_CHARACTERS.lucia,
+    image: TALENT_PORTRAITS.nabila,
     serviceId: 'showcase-brand-logo',
   },
   {
-    name: 'Jason Duval',
-    role: 'Fullstack Web Developer • Leonida',
+    name: 'Raka Pratama',
+    role: 'Fullstack Web Developer • Jakarta',
     quote: 'Fokus pada kecepatan, keamanan, dan kode bersih supaya bisnis Anda berjalan mulus tanpa kendala.',
-    image: GTA6_CHARACTERS.jason,
+    image: TALENT_PORTRAITS.raka,
     serviceId: 'showcase-web-landing',
   },
   {
-    name: 'Raul Bautista',
+    name: 'Dimas Saputra',
     role: 'Analis Pasar Modal & Strategi Risiko',
     quote: 'Setiap keputusan finansial butuh riset tajam, data rapi, dan perhitungan matang.',
-    image: GTA6_CHARACTERS.raul,
+    image: TALENT_PORTRAITS.dimas,
     serviceId: 'showcase-trading-analysis',
   },
 ];
@@ -343,7 +343,7 @@ export default function HomePage({
             <span>Komunitas Palembang</span>
             <span>Kreator Digital</span>
             <span>UMKM Lokal</span>
-            <span>Vice Studio</span>
+            <span>Komunitas Kreatif</span>
           </div>
         </div>
 
@@ -611,11 +611,11 @@ export default function HomePage({
           <div className="fv-espresso-card-wrap">
             <div className="fv-espresso-portrait">
               <img
-                src={GTA6_CHARACTERS.proCard}
-                alt="Spesialis Otomasi & AI PRO"
+                src={TALENT_PORTRAITS.kirana}
+                alt="Kirana Dewi — Spesialis Otomasi & Web PRO"
               />
               <div className="fv-espresso-portrait-caption">
-                <strong>Darin <span style={{ fontWeight: 500, fontSize: '0.82rem' }}>★ 5.0</span></strong>
+                <strong>Kirana Dewi <span style={{ fontWeight: 500, fontSize: '0.82rem' }}>★ 5.0</span></strong>
                 <span>Spesialis Otomasi &amp; Web PRO</span>
               </div>
             </div>

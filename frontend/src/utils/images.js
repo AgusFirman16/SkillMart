@@ -78,7 +78,7 @@ export const PRESET_IMAGES = [
   },
 ];
 
-export const LOGIN_HERO_IMAGE = '/images/gta6-cover.jpg';
+export const LOGIN_HERO_IMAGE = '/images/hero-purple-bg.jpg';
 
 export function getCustomServiceImageMap() {
   try {
@@ -121,26 +121,27 @@ export function resolveServiceMedia(service) {
 }
 
 const CHARACTER_AVATAR_POOL = [
-  '/images/gta6-lucia.png',
-  '/images/gta6-jason.png',
-  '/images/gta6-raul.png',
-  '/images/gta6-boobie.png',
-  '/images/gta6-drequan.png',
-  '/images/gta6-cal.png',
-  '/images/gta6-brian.png',
+  '/images/person-bima.jpg',
+  '/images/person-nabila.jpg',
+  '/images/person-raka.jpg',
+  '/images/person-alya.jpg',
+  '/images/person-dimas.jpg',
+  '/images/person-sinta.jpg',
+  '/images/person-arif.jpg',
+  '/images/person-kirana.jpg',
 ];
 
 export function getAvatarUrl(name = 'User', customAvatar = '') {
   if (customAvatar) return customAvatar;
   const lower = String(name || '').toLowerCase();
-  if (lower.includes('lucia')) return '/images/gta6-lucia.png';
-  if (lower.includes('jason')) return '/images/gta6-jason.png';
-  if (lower.includes('raul')) return '/images/gta6-raul.png';
-  if (lower.includes('boobie')) return '/images/gta6-boobie.png';
-  if (lower.includes('dre')) return '/images/gta6-drequan.png';
-  if (lower.includes('cal')) return '/images/gta6-cal.png';
-  if (lower.includes('brian')) return '/images/gta6-brian.png';
-  if (lower.includes('darin')) return '/images/gta6-pro-card.jpg';
+  if (lower.includes('raka')) return '/images/person-bima.jpg';
+  if (lower.includes('nabila')) return '/images/person-nabila.jpg';
+  if (lower.includes('dimas')) return '/images/person-raka.jpg';
+  if (lower.includes('alya')) return '/images/person-alya.jpg';
+  if (lower.includes('bima')) return '/images/person-dimas.jpg';
+  if (lower.includes('sinta')) return '/images/person-sinta.jpg';
+  if (lower.includes('arif')) return '/images/person-arif.jpg';
+  if (lower.includes('kirana')) return '/images/person-kirana.jpg';
   const sum = String(name || 'SkillMart')
     .split('')
     .reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
