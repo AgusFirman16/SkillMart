@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const Order = require('../models/Order');
 const Service = require('../models/Service');
 const User = require('../models/User');
+const PremiumTransaction = require('../models/PremiumTransaction');
 const { protect } = require('../middleware/authMiddleware');
 
 const router = express.Router();
@@ -15,21 +16,46 @@ const VALID_STATUSES = [
   'Dibatalkan'
 ];
 
-// GET /api/orders/revenue/summary (Diproteksi JWT - Laporan Penghasilan Platform SkillMart dari Komisi & Akun Premium)
+// Peta transisi status yang sah agar alur pesanan tidak meloncat mundur
+const ALLOWED_TRANSITIONS = {
+  'Menunggu Konfirmasi': ['Diterima', 'Dibatalkan'],
+  'Diterima': ['Sedang Dikerjakan', 'Dibatalkan'],
+  'Sedang Dikerjakan': ['Selesai', 'Dibatalkan'],
+  'Selesai': [],
+  'Dibatalkan': []
+};
+
+// GET /api/orders/revenue/summary (Khusus Admin — Laporan Penghasilan Platform SkillMart)
 router.get('/revenue/summary', protect, async (req, res) => {
   try {
-    const paidOrders = await Order.find({ paymentStatus: 'Lunas (Escrow SkillMart)' });
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({
+        message: 'Akses ditolak. Ringkasan pendapatan platform hanya dapat diakses oleh Admin.'
+      });
+    }
+
+    const paidOrders = await Order.find({
+      paymentStatus: 'Lunas (Escrow SkillMart)',
+      status: { $ne: 'Dibatalkan' }
+    });
     const premiumUsers = await User.find({ isPremium: true });
+    const premiumTx = await PremiumTransaction.find();
 
     const totalFeeRevenue = paidOrders.reduce((acc, o) => acc + (o.platformFee || 0), 0);
     const totalTransactionVolume = paidOrders.reduce((acc, o) => acc + (o.totalAmount || 0), 0);
-    const totalPremiumRevenue = premiumUsers.reduce((acc, u) => acc + (u.premiumPrice || 0), 0);
+
+    // Gunakan akumulasi riwayat PremiumTransaction jika tersedia, fallback ke User.premiumPrice untuk data lama
+    const totalPremiumRevenue =
+      premiumTx.length > 0
+        ? premiumTx.reduce((acc, tx) => acc + (tx.amount || 0), 0)
+        : premiumUsers.reduce((acc, u) => acc + (u.premiumPrice || 0), 0);
 
     res.json({
       totalPaidOrders: paidOrders.length,
       totalTransactionVolume,
       totalFeeRevenue,
       totalPremiumUsers: premiumUsers.length,
+      totalPremiumTransactions: premiumTx.length,
       totalPremiumRevenue,
       totalSkillMartIncome: totalFeeRevenue + totalPremiumRevenue
     });
@@ -38,12 +64,15 @@ router.get('/revenue/summary', protect, async (req, res) => {
   }
 });
 
-// GET /api/orders (Diproteksi JWT)
+// GET /api/orders (Diproteksi JWT — hanya menampilkan pesanan milik pengguna terkait)
 router.get('/', protect, async (req, res) => {
   try {
-    const orders = await Order.find({
-      $or: [{ customer: req.user._id }, { provider: req.user._id }]
-    })
+    const filter =
+      req.user.role === 'admin'
+        ? {}
+        : { $or: [{ customer: req.user._id }, { provider: req.user._id }] };
+
+    const orders = await Order.find(filter)
       .populate('service', 'title price estimatedDays')
       .populate('customer', 'name email isPremium')
       .populate('provider', 'name email isPremium')
@@ -73,7 +102,7 @@ router.post('/', protect, async (req, res) => {
     const service = await Service.findById(targetServiceId).populate('provider', 'name email isPremium');
     if (!service) return res.status(404).json({ message: 'Jasa tidak ditemukan' });
 
-    // REVISI DOSEN NO. 1: Penyedia jasa tidak boleh memesan layanan jasanya sendiri
+    // Pencegahan self-booking berdasarkan ID, email, dan peran akun (tanpa cek substring nama agar tidak false positive)
     const providerIdStr = service.provider?._id
       ? service.provider._id.toString()
       : service.provider.toString();
@@ -83,23 +112,15 @@ router.post('/', protect, async (req, res) => {
       service.provider?.email &&
       req.user?.email &&
       service.provider.email.trim().toLowerCase() === req.user.email.trim().toLowerCase();
-
-    let isSameName = false;
-    if (service.provider?.name && req.user?.name) {
-      const pName = service.provider.name.trim().toLowerCase();
-      const uName = req.user.name.trim().toLowerCase();
-      isSameName = pName === uName || pName.includes(uName) || uName.includes(pName);
-    }
-
     const isProviderAccount = req.user?.role === 'penyedia';
 
-    if (isSameId || isSameEmail || isSameName || isProviderAccount) {
+    if (isSameId || isSameEmail || isProviderAccount) {
       return res.status(400).json({
         message: 'Penyedia jasa tidak dapat menggunakan atau memesan layanan jasanya sendiri! Silakan gunakan akun Pelanggan lain.'
       });
     }
 
-    // REVISI DOSEN NO. 2 & 3: Perhitungan Biaya Layanan Platform SkillMart (10% Reguler, 5% jika Penyedia Seller PRO atau Pelanggan Member VIP PRO)
+    // Perhitungan Biaya Layanan Platform SkillMart (10% Reguler, 5% jika Penyedia Seller PRO atau Pelanggan Member VIP PRO)
     const isProviderPremium = Boolean(service.provider?.isPremium);
     const isCustomerPremium = Boolean(req.user?.isPremium);
     const basePrice = Number(service.price || 0);
@@ -131,7 +152,7 @@ router.post('/', protect, async (req, res) => {
   }
 });
 
-// PUT /api/orders/:id/pay (Diproteksi JWT - Revisi Dosen No. 2: Pembayaran Pelanggan Lewat SkillMart)
+// PUT /api/orders/:id/pay (Diproteksi JWT — Pembayaran Pelanggan ke Escrow SkillMart)
 router.put('/:id/pay', protect, async (req, res) => {
   try {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
@@ -143,6 +164,10 @@ router.put('/:id/pay', protect, async (req, res) => {
 
     if (order.customer.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
       return res.status(403).json({ message: 'Hanya pelanggan pemesan yang dapat membayar pesanan ini' });
+    }
+
+    if (order.status === 'Dibatalkan') {
+      return res.status(400).json({ message: 'Pesanan yang telah dibatalkan tidak dapat dibayar.' });
     }
 
     if (order.paymentStatus === 'Lunas (Escrow SkillMart)') {
@@ -173,7 +198,7 @@ router.put('/:id/pay', protect, async (req, res) => {
   }
 });
 
-// PUT /api/orders/:id (Diproteksi JWT - Update status pengerjaan HANYA oleh Penyedia Jasa / Admin)
+// PUT /api/orders/:id (Diproteksi JWT — Update status HANYA oleh Penyedia pemilik pesanan / Admin)
 router.put('/:id', protect, async (req, res) => {
   try {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
@@ -184,12 +209,14 @@ router.put('/:id', protect, async (req, res) => {
     if (!order) return res.status(404).json({ message: 'Pesanan tidak ditemukan' });
 
     const isOrderProvider = order.provider.toString() === req.user._id.toString();
-    const isProviderOrAdmin = isOrderProvider || req.user.role === 'penyedia' || req.user.role === 'admin';
+    const isOrderCustomer = order.customer.toString() === req.user._id.toString();
+    const isAdmin = req.user.role === 'admin';
 
-    if (req.body.status) {
-      if (!isProviderOrAdmin) {
+    if (req.body.status !== undefined) {
+      // Hanya penyedia pemilik pesanan ini atau admin yang berhak mengubah status
+      if (!isOrderProvider && !isAdmin) {
         return res.status(403).json({
-          message: 'Hanya Penyedia Jasa yang berhak mengubah status pengerjaan pesanan!'
+          message: 'Hanya penyedia jasa pemilik pesanan ini yang berhak mengubah status pengerjaan!'
         });
       }
 
@@ -202,21 +229,48 @@ router.put('/:id', protect, async (req, res) => {
         });
       }
 
-      // Wajibkan pembayaran lunas melalui SkillMart sebelum pesanan dapat diselesaikan
-      if (matchedStatus === 'Selesai' && order.paymentStatus !== 'Lunas (Escrow SkillMart)') {
-        return res.status(400).json({
-          message: 'Pesanan belum dibayar melalui SkillMart! Pelanggan wajib melunasi pembayaran terlebih dahulu sebelum status diubah menjadi Selesai.'
+      if (matchedStatus !== order.status) {
+        const allowedNext = ALLOWED_TRANSITIONS[order.status] || [];
+        if (!allowedNext.includes(matchedStatus)) {
+          return res.status(400).json({
+            message: `Transisi status dari "${order.status}" ke "${matchedStatus}" tidak diizinkan.`
+          });
+        }
+
+        // Wajibkan pembayaran lunas melalui SkillMart sebelum pesanan dapat diselesaikan
+        if (matchedStatus === 'Selesai' && order.paymentStatus !== 'Lunas (Escrow SkillMart)') {
+          return res.status(400).json({
+            message: 'Pesanan belum dibayar melalui SkillMart! Pelanggan wajib melunasi pembayaran terlebih dahulu sebelum status diubah menjadi Selesai.'
+          });
+        }
+
+        // Tandai refund otomatis jika pesanan yang sudah lunas dibatalkan
+        if (matchedStatus === 'Dibatalkan' && order.paymentStatus === 'Lunas (Escrow SkillMart)') {
+          order.paymentStatus = 'Dikembalikan (Refund)';
+        }
+
+        order.status = matchedStatus;
+      }
+    }
+
+    // Perubahan deskripsi/jadwal hanya oleh pelanggan pemesan (atau admin) selama masih Menunggu Konfirmasi
+    if (req.body.requirementDescription || req.body.scheduledDate) {
+      if (!isOrderCustomer && !isAdmin) {
+        return res.status(403).json({
+          message: 'Hanya pelanggan pemesan yang dapat mengubah rincian kebutuhan atau jadwal.'
         });
       }
-
-      order.status = matchedStatus;
-    }
-
-    if (req.body.requirementDescription) {
-      order.requirementDescription = req.body.requirementDescription;
-    }
-    if (req.body.scheduledDate) {
-      order.scheduledDate = req.body.scheduledDate;
+      if (order.status !== 'Menunggu Konfirmasi') {
+        return res.status(400).json({
+          message: 'Rincian pesanan hanya dapat diubah saat status masih Menunggu Konfirmasi.'
+        });
+      }
+      if (req.body.requirementDescription) {
+        order.requirementDescription = req.body.requirementDescription;
+      }
+      if (req.body.scheduledDate) {
+        order.scheduledDate = req.body.scheduledDate;
+      }
     }
 
     await order.save();

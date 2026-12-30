@@ -2,6 +2,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const PremiumTransaction = require('../models/PremiumTransaction');
 const { protect } = require('../middleware/authMiddleware');
 
 const router = express.Router();
@@ -9,6 +10,8 @@ const router = express.Router();
 const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: '7d' });
 };
+
+const ALLOWED_PUBLIC_ROLES = ['pelanggan', 'penyedia'];
 
 const PREMIUM_PLANS = {
   Bulanan: { price: 49000, days: 30 },
@@ -28,6 +31,14 @@ router.post('/register', async (req, res) => {
       return res.status(400).json({ message: 'Password minimal harus 6 karakter' });
     }
 
+    // Validasi whitelist role agar pengguna publik tidak dapat mendaftar sebagai admin
+    if (role && !ALLOWED_PUBLIC_ROLES.includes(role)) {
+      return res.status(400).json({
+        message: 'Peran tidak valid. Pilihan peran publik hanya: pelanggan atau penyedia'
+      });
+    }
+    const safeRole = ALLOWED_PUBLIC_ROLES.includes(role) ? role : 'pelanggan';
+
     const userExists = await User.findOne({ email: email.toLowerCase().trim() });
     if (userExists) {
       return res.status(400).json({ message: 'Email sudah terdaftar' });
@@ -40,7 +51,7 @@ router.post('/register', async (req, res) => {
       name: name.trim(),
       email: email.toLowerCase().trim(),
       password: hashedPassword,
-      role: role || 'pelanggan',
+      role: safeRole,
       bio: bio || '',
       contact: contact || '',
       portfolio: Array.isArray(portfolio) ? portfolio : []
@@ -95,14 +106,36 @@ router.get('/profile', protect, (req, res) => {
   res.json(req.user);
 });
 
-// PUT /api/auth/upgrade-premium (Diproteksi JWT - Revisi Dosen No. 3: Akun Premium)
+// PUT /api/auth/upgrade-premium (Diproteksi JWT - Menyimpan riwayat transaksi PRO/VIP)
 router.put('/upgrade-premium', protect, async (req, res) => {
   try {
     const planKey = req.body.plan === 'Tahunan' ? 'Tahunan' : 'Bulanan';
     const planConfig = PREMIUM_PLANS[planKey];
+    const allowedMethods = ['QRIS SkillMart', 'Virtual Account Bank', 'E-Wallet SkillPay'];
+    const paymentMethod = allowedMethods.includes(req.body.paymentMethod)
+      ? req.body.paymentMethod
+      : 'QRIS SkillMart';
 
-    const expiresDate = new Date();
+    // Jika langganan masih aktif, perpanjang dari tanggal berakhir sebelumnya
+    const currentUser = await User.findById(req.user._id);
+    const now = new Date();
+    const baseDate =
+      currentUser?.isPremium && currentUser?.premiumUntil && currentUser.premiumUntil > now
+        ? new Date(currentUser.premiumUntil)
+        : now;
+
+    const expiresDate = new Date(baseDate);
     expiresDate.setDate(expiresDate.getDate() + planConfig.days);
+
+    // Catat ke riwayat transaksi agar perpanjangan tidak menimpa pendapatan sebelumnya
+    const transaction = await PremiumTransaction.create({
+      user: req.user._id,
+      plan: planKey,
+      amount: planConfig.price,
+      paymentMethod,
+      paidAt: now,
+      expiresAt: expiresDate
+    });
 
     const updatedUser = await User.findByIdAndUpdate(
       req.user._id,
@@ -117,7 +150,8 @@ router.put('/upgrade-premium', protect, async (req, res) => {
 
     res.json({
       message: `Selamat! Akun Anda berhasil di-upgrade ke SkillMart Premium (${planKey}). Biaya langganan Rp${planConfig.price.toLocaleString('id-ID')} tercatat sebagai penghasilan SkillMart.`,
-      user: updatedUser
+      user: updatedUser,
+      transaction
     });
   } catch (error) {
     res.status(400).json({ message: error.message });

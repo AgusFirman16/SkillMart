@@ -27,7 +27,7 @@ export default function ProfilePage({ onLogout, onUserUpdated }) {
     setLoadingUpgrade(true);
     setMsg({ type: '', text: '' });
     try {
-      const res = await api.upgradePremium(selectedPlan);
+      const res = await api.upgradePremium(selectedPlan, paymentMethod);
       setProfile(res.user);
       const saved = JSON.parse(localStorage.getItem('skillmart_user') || '{}');
       const updatedLocal = { ...saved, isPremium: true, premiumPlan: res.user.premiumPlan };

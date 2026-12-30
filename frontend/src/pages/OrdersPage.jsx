@@ -11,6 +11,14 @@ const STATUS_OPTIONS = [
   'Dibatalkan',
 ];
 
+const ALLOWED_TRANSITIONS = {
+  'Menunggu Konfirmasi': ['Diterima', 'Dibatalkan'],
+  'Diterima': ['Sedang Dikerjakan', 'Dibatalkan'],
+  'Sedang Dikerjakan': ['Selesai', 'Dibatalkan'],
+  'Selesai': [],
+  'Dibatalkan': [],
+};
+
 function checkIsProviderOfOrder(ord, currentUser) {
   if (!ord || !currentUser) return false;
   if (currentUser.role === 'admin') return true;
@@ -19,12 +27,7 @@ function checkIsProviderOfOrder(ord, currentUser) {
   const userId = currentUser._id || currentUser.id;
   if (provId && userId && String(provId) === String(userId)) return true;
   if (prov?.email && currentUser.email && prov.email.trim().toLowerCase() === currentUser.email.trim().toLowerCase()) return true;
-  if (prov?.name && currentUser.name) {
-    const pName = prov.name.trim().toLowerCase();
-    const uName = currentUser.name.trim().toLowerCase();
-    if (pName === uName || pName.includes(uName) || uName.includes(pName)) return true;
-  }
-  return currentUser.role === 'penyedia';
+  return false;
 }
 
 export default function OrdersPage({ user }) {
@@ -223,8 +226,8 @@ export default function OrdersPage({ user }) {
                     <div style={{ fontSize: '0.78rem', color: 'var(--fv-muted)', marginTop: 2 }}>
                       {isProviderUser ? `Pemesan: ${ord.customer?.name || 'Pelanggan'}` : `Penyedia: ${ord.provider?.name || 'Penyedia'}`}
                     </div>
-                    <div style={{ fontSize: '0.76rem', marginTop: 2, color: isPaid ? 'var(--fv-success)' : 'var(--fv-danger)', fontWeight: 600 }}>
-                      {isPaid ? 'Lunas via Escrow' : 'Menunggu pembayaran'}
+                    <div style={{ fontSize: '0.76rem', marginTop: 2, color: isPaid ? 'var(--fv-success)' : ord.paymentStatus === 'Dikembalikan (Refund)' ? 'var(--fv-orange)' : 'var(--fv-danger)', fontWeight: 600 }}>
+                      {isPaid ? 'Lunas via Escrow' : ord.paymentStatus === 'Dikembalikan (Refund)' ? 'Dana dikembalikan (Refund)' : ord.status === 'Dibatalkan' ? 'Dibatalkan' : 'Menunggu pembayaran'}
                     </div>
                   </div>
                 </div>
@@ -328,7 +331,7 @@ export default function OrdersPage({ user }) {
                       )}
                     </div>
                   ) : (
-                    !isPaid && (
+                    !isPaid && selectedOrder.status !== 'Dibatalkan' && selectedOrder.paymentStatus !== 'Dikembalikan (Refund)' && (
                       <div style={{ background: 'var(--fv-surface)', border: '1px solid var(--fv-border)', padding: 16, borderRadius: 8, marginBottom: 16 }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
                           <div>
@@ -377,9 +380,10 @@ export default function OrdersPage({ user }) {
                           className="input"
                           style={{ width: 'auto', fontWeight: 600 }}
                           value={selectedOrder.status}
+                          disabled={(ALLOWED_TRANSITIONS[selectedOrder.status] || []).length === 0}
                           onChange={(e) => handleStatusChange(selectedOrder._id, e.target.value)}
                         >
-                          {STATUS_OPTIONS.map((st) => (
+                          {[selectedOrder.status, ...(ALLOWED_TRANSITIONS[selectedOrder.status] || [])].map((st) => (
                             <option key={st} value={st}>{st}</option>
                           ))}
                         </select>

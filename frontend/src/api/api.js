@@ -25,7 +25,8 @@ export const api = {
   register: (payload) => request('/api/auth/register', { method: 'POST', body: JSON.stringify(payload) }),
   login: (payload) => request('/api/auth/login', { method: 'POST', body: JSON.stringify(payload) }),
   getProfile: () => request('/api/auth/profile'),
-  upgradePremium: (plan) => request('/api/auth/upgrade-premium', { method: 'PUT', body: JSON.stringify({ plan }) }),
+  upgradePremium: (plan, paymentMethod = 'QRIS SkillMart') =>
+    request('/api/auth/upgrade-premium', { method: 'PUT', body: JSON.stringify({ plan, paymentMethod }) }),
 
   // Categories
   getCategories: () => request('/api/categories'),

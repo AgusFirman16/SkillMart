@@ -25,13 +25,6 @@ function checkIsOwnService(svc, currentUser) {
   ) {
     return true;
   }
-  if (providerObj?.name && currentUser.name) {
-    const pName = providerObj.name.trim().toLowerCase();
-    const uName = currentUser.name.trim().toLowerCase();
-    if (pName === uName || pName.includes(uName) || uName.includes(pName)) {
-      return true;
-    }
-  }
   return false;
 }
 

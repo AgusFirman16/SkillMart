@@ -24,7 +24,7 @@ const orderSchema = new mongoose.Schema({
   },
   paymentStatus: {
     type: String,
-    enum: ['Belum Dibayar', 'Lunas (Escrow SkillMart)'],
+    enum: ['Belum Dibayar', 'Lunas (Escrow SkillMart)', 'Dikembalikan (Refund)'],
     default: 'Belum Dibayar'
   },
   paidAt: { type: Date, default: null }
