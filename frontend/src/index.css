@@ -1467,6 +1467,21 @@ select:focus-visible {
   border-color: var(--fv-accent-bright);
 }
 
+/* White calendar picker icon for dark purple theme */
+input[type='date'] {
+  color-scheme: dark;
+}
+
+input[type='date']::-webkit-calendar-picker-indicator {
+  filter: invert(1) brightness(1.15);
+  cursor: pointer;
+  opacity: 0.95;
+}
+
+input[type='date']::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+}
+
 .form-group {
   margin-bottom: 16px;
 }

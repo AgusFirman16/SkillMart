@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api/api';
 import { resolveServiceMedia } from '../utils/images';
+import { getDemoOrdersForUser, payDemoOrder, updateDemoOrderStatus } from '../utils/demoOrders';
 import PaymentInfoBox from '../components/PaymentInfoBox';
 
 const STATUS_OPTIONS = [
@@ -45,16 +46,22 @@ export default function OrdersPage({ user }) {
   const loadOrders = async () => {
     setLoading(true);
     try {
-      const [data, revData] = await Promise.all([
-        api.getOrders(),
+      const [apiOrders, revData] = await Promise.all([
+        api.getOrders().catch(() => []),
         api.getRevenueSummary().catch(() => null),
       ]);
-      setOrders(data);
+      const demoOrders = getDemoOrdersForUser(user);
+      const merged = [...demoOrders, ...apiOrders].sort(
+        (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
+      );
+      setOrders(merged);
       setRevenue(revData);
-      if (data.length > 0) {
-        const chosen = data.find((o) => o._id === selectedOrder?._id) || data[0];
+      if (merged.length > 0) {
+        const chosen = merged.find((o) => o._id === selectedOrder?._id) || merged[0];
         setSelectedOrder(chosen);
         setPayMethod(chosen.paymentMethod || 'QRIS SkillMart');
+      } else {
+        setSelectedOrder(null);
       }
     } catch (err) {
       setMsg({ type: 'error', text: err.message });
@@ -69,6 +76,13 @@ export default function OrdersPage({ user }) {
 
   const handlePayOrder = async (orderId) => {
     try {
+      const target = orders.find((o) => o._id === orderId);
+      if (target?.isDemo) {
+        payDemoOrder(orderId, payMethod);
+        setMsg({ type: 'success', text: `Pembayaran pesanan via ${payMethod} berhasil dikonfirmasi.` });
+        loadOrders();
+        return;
+      }
       const res = await api.payOrder(orderId, payMethod);
       setMsg({ type: 'success', text: res.message });
       loadOrders();
@@ -79,6 +93,13 @@ export default function OrdersPage({ user }) {
 
   const handleStatusChange = async (orderId, newStatus) => {
     try {
+      const target = orders.find((o) => o._id === orderId);
+      if (target?.isDemo) {
+        updateDemoOrderStatus(orderId, newStatus);
+        setMsg({ type: 'success', text: `Status pesanan demo diperbarui menjadi "${newStatus}".` });
+        loadOrders();
+        return;
+      }
       await api.updateOrderStatus(orderId, newStatus);
       setMsg({ type: 'success', text: `Status pesanan diperbarui menjadi "${newStatus}".` });
       loadOrders();
@@ -90,6 +111,11 @@ export default function OrdersPage({ user }) {
   const handleReviewSubmit = async (e) => {
     e.preventDefault();
     if (!selectedOrder) return;
+    if (selectedOrder.isDemo) {
+      setReviewForm({ rating: 5, comment: '' });
+      setMsg({ type: 'success', text: 'Ulasan untuk pesanan demo berhasil disimpan.' });
+      return;
+    }
     try {
       await api.createReview({
         orderId: selectedOrder._id,
@@ -259,6 +285,9 @@ export default function OrdersPage({ user }) {
                       </p>
                     </div>
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      {selectedOrder.isDemo && (
+                        <span className="badge badge-maroon">Demo Katalog</span>
+                      )}
                       <span className={`badge ${isPaid ? 'badge-green' : 'badge-red'}`}>
                         {selectedOrder.paymentStatus || 'Belum dibayar'}
                       </span>

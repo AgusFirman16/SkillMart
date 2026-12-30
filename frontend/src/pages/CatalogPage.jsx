@@ -7,6 +7,7 @@ import {
   getAvatarUrl,
 } from '../utils/images';
 import { FEATURED_SERVICES, SHOWCASE_REVIEWS } from '../data/featuredServices';
+import { addDemoOrder } from '../utils/demoOrders';
 import PaymentInfoBox from '../components/PaymentInfoBox';
 
 function checkIsOwnService(svc, currentUser) {
@@ -172,14 +173,6 @@ export default function CatalogPage({
 
   const handleOrderSubmit = async (e) => {
     e.preventDefault();
-    if (detailService?.isShowcase) {
-      setMsg({
-        type: 'success',
-        text: `Permintaan contoh untuk "${detailService.title}" tercatat di demo frontend. Untuk transaksi Escrow nyata ke server, pilih layanan yang terhubung ke database backend.`,
-      });
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
     if (!user) {
       onRequireLogin();
       return;
@@ -193,6 +186,21 @@ export default function CatalogPage({
         type: 'error',
         text: 'Penyedia jasa tidak dapat memesan layanan jasanya sendiri. Gunakan akun Pelanggan lain.',
       });
+      return;
+    }
+
+    if (detailService?.isShowcase) {
+      addDemoOrder({
+        user,
+        service: detailService,
+        requirementDescription: orderForm.requirementDescription,
+        scheduledDate: orderForm.scheduledDate,
+        paymentMethod: orderForm.paymentMethod,
+        payNow: orderForm.payNow,
+      });
+      setDetailService(null);
+      setMsg({ type: 'success', text: 'Pesanan berhasil dibuat dan masuk ke Pesanan Saya.' });
+      onOrderSuccess();
       return;
     }
 
@@ -317,7 +325,7 @@ export default function CatalogPage({
   if (detailService) {
     const media = resolveServiceMedia(detailService);
     const isOwnService = checkIsOwnService(detailService, user);
-    const isProviderRole = user?.role === 'penyedia' && !detailService.isShowcase;
+    const isProviderRole = user?.role === 'penyedia';
     const isBlockedFromOrdering = isOwnService || isProviderRole;
     const isProviderPremium = Boolean(detailService.provider?.isPremium);
     const isCustomerPremium = Boolean(user?.isPremium);
@@ -600,7 +608,7 @@ export default function CatalogPage({
                   </label>
 
                   <button type="submit" className="btn btn-primary" style={{ width: '100%', padding: 12, fontSize: '0.96rem' }}>
-                    {user || detailService.isShowcase ? `Lanjutkan & Pesan (${formatRp(totalPay)})` : 'Masuk untuk memesan'}
+                    {user ? `Lanjutkan & Pesan (${formatRp(totalPay)})` : 'Masuk untuk memesan'}
                   </button>
                 </form>
               )}
