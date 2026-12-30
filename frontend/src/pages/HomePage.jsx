@@ -283,7 +283,7 @@ export default function HomePage({
               <input
                 type="text"
                 className="fv-pill-search-input"
-                placeholder="Layanan apa yang ingin kamu selesaikan?"
+                placeholder="Cari layanan jasa..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />

@@ -315,9 +315,10 @@ export default function OrdersPage({ user }) {
 
                   {/* Price Breakdown */}
                   <div
+                    className="order-price-grid"
                     style={{
                       display: 'grid',
-                      gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))',
                       gap: 12,
                       margin: '20px 0',
                       background: 'var(--fv-surface)',

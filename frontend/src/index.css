@@ -1838,6 +1838,8 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
 }
 
 @media (max-width: 768px) {
+  html,
+  body { overflow-x: hidden; max-width: 100%; }
   .fv-navbar { padding: 0 16px; height: 66px; }
   .fv-categories-btn,
   .fv-nav-search,
@@ -1849,17 +1851,41 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
   .fv-subnav,
   .fv-essentials-wrap,
   .fv-section,
-  .container { padding-left: 16px; padding-right: 16px; }
-  .fv-hero-inner { padding: 48px 16px 24px; }
-  .fv-glass-panel { padding: 16px 16px 10px; }
+  .container { padding-left: 16px; padding-right: 16px; max-width: 100%; overflow-x: hidden; }
+  .fv-hero-inner { padding: 40px 16px 24px; }
+  .fv-glass-panel { padding: 14px 14px 10px; }
+  .fv-pill-search { height: 50px; padding: 4px 5px 4px 16px; }
+  .fv-pill-search-input { font-size: 0.9rem; }
+  .fv-pill-search-btn { width: 40px; height: 40px; }
+  .fv-hero-tabs { gap: 14px; }
+  .fv-hero-tab { font-size: 0.82rem; padding: 10px 4px; gap: 6px; white-space: nowrap; }
   .fv-talent-grid { grid-template-columns: 1fr; }
   .fv-masonry-grid { column-count: 1; }
   .services-grid { grid-template-columns: 1fr; }
   .detail-gallery-grid { grid-template-columns: 1fr; }
   .detail-side-imgs { display: none; }
+
+  /* Mobile Login compaction so form & Masuk button fit cleanly */
   .auth-wrapper { grid-template-columns: 1fr; }
-  .auth-hero-photo { min-height: 280px; padding: 28px 24px; }
-  .auth-form-panel { border-left: none; }
+  .auth-hero-photo { min-height: auto; padding: 20px 18px 22px; gap: 18px; }
+  .auth-hero-content h1 { font-size: 1.55rem !important; margin-bottom: 12px !important; }
+  .auth-hero-content ul { gap: 6px !important; font-size: 0.84rem !important; }
+  .auth-form-panel { border-left: none; padding: 24px 18px 80px; }
+
+  /* Mobile Orders overflow & clipping fixes */
+  .orders-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .orders-layout > *,
+  .orders-layout .card,
+  .orders-layout .card-padded,
+  .order-list-item,
+  .order-list-item > div { min-width: 0; max-width: 100%; }
+  .card-padded { padding: 16px; }
+  .order-price-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .fv-tabs { gap: 16px; max-width: 100%; }
+  .orders-layout h2,
+  .orders-layout p,
+  .orders-layout strong { overflow-wrap: anywhere; }
+
   .fv-footer-cols { grid-template-columns: 1fr; }
   .fv-footer-inner { padding: 36px 16px 24px; }
 }
