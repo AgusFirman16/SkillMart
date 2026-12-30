@@ -23,6 +23,8 @@ const ALLOWED_TRANSITIONS = {
 function checkIsProviderOfOrder(ord, currentUser) {
   if (!ord || !currentUser) return false;
   if (currentUser.role === 'admin') return true;
+  // Pesanan Demo Katalog dapat dikelola oleh akun penyedia jasa untuk keperluan simulasi alur status
+  if (ord.isDemo && currentUser.role === 'penyedia') return true;
   const prov = ord.provider;
   const provId = prov?._id || prov?.id || (typeof prov === 'string' ? prov : null);
   const userId = currentUser._id || currentUser.id;
@@ -45,23 +47,34 @@ export default function OrdersPage({ user }) {
 
   const loadOrders = async () => {
     setLoading(true);
+    let apiOrders = [];
+    let apiError = '';
     try {
-      const [apiOrders, revData] = await Promise.all([
-        api.getOrders().catch(() => []),
+      const [ordersRes, revData] = await Promise.all([
+        api.getOrders().catch((err) => {
+          apiError = err.message || 'Gagal memuat pesanan dari server.';
+          return [];
+        }),
         api.getRevenueSummary().catch(() => null),
       ]);
+      apiOrders = Array.isArray(ordersRes) ? ordersRes : [];
+      setRevenue(revData);
+
       const demoOrders = getDemoOrdersForUser(user);
       const merged = [...demoOrders, ...apiOrders].sort(
         (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
       );
       setOrders(merged);
-      setRevenue(revData);
       if (merged.length > 0) {
         const chosen = merged.find((o) => o._id === selectedOrder?._id) || merged[0];
         setSelectedOrder(chosen);
         setPayMethod(chosen.paymentMethod || 'QRIS SkillMart');
       } else {
         setSelectedOrder(null);
+      }
+
+      if (apiError) {
+        setMsg({ type: 'error', text: `Koneksi pesanan server bermasalah: ${apiError}` });
       }
     } catch (err) {
       setMsg({ type: 'error', text: err.message });
@@ -72,7 +85,7 @@ export default function OrdersPage({ user }) {
 
   useEffect(() => {
     loadOrders();
-  }, []);
+  }, [user?._id, user?.email, user?.role]);
 
   const handlePayOrder = async (orderId) => {
     try {

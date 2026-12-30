@@ -16,9 +16,14 @@ function writeAll(list) {
 
 export function getDemoOrdersForUser(user) {
   if (!user) return [];
+  const all = readAll();
+  // Untuk penyedia jasa / admin, tampilkan pesanan Demo Katalog agar alur status dapat diuji langsung di browser yang sama
+  if (user.role === 'penyedia' || user.role === 'admin') {
+    return all;
+  }
   const uid = String(user._id || user.id || '');
   const uEmail = String(user.email || '').trim().toLowerCase();
-  return readAll().filter((o) => {
+  return all.filter((o) => {
     const cid = String(o.customer?._id || o.customer?.id || '');
     const cEmail = String(o.customer?.email || '').trim().toLowerCase();
     return (uid && cid === uid) || (uEmail && cEmail === uEmail);
