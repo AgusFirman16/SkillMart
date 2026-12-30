@@ -36,7 +36,12 @@ export default function Navbar({
     setMenuOpen(false);
   };
 
-  const ordersMenuLabel = user?.role === 'penyedia' ? 'Pesanan Masuk' : 'Pesanan Saya';
+  const ordersMenuLabel =
+    user?.role === 'admin'
+      ? 'Semua Pesanan'
+      : user?.role === 'penyedia'
+      ? 'Pesanan Masuk'
+      : 'Pesanan Saya';
   const showInlineSearch = currentPage !== 'home';
 
   return (

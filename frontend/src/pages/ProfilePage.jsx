@@ -43,6 +43,8 @@ export default function ProfilePage({ onLogout, onUserUpdated }) {
 
   const planAmount = selectedPlan === 'Tahunan' ? 399000 : 49000;
   const isProvider = profile?.role === 'penyedia';
+  const isAdmin = profile?.role === 'admin';
+  const roleLabel = isAdmin ? 'Administrator' : isProvider ? 'Penyedia Jasa' : 'Pelanggan';
 
   return (
     <div className="container" style={{ maxWidth: 900 }}>
@@ -87,8 +89,8 @@ export default function ProfilePage({ onLogout, onUserUpdated }) {
                         </span>
                       )}
                     </div>
-                    <span className="badge badge-maroon" style={{ marginTop: 4 }}>
-                      {isProvider ? 'Penyedia Jasa' : 'Pelanggan'}
+                    <span className={`badge ${isAdmin ? 'badge-pro' : 'badge-maroon'}`} style={{ marginTop: 4 }}>
+                      {roleLabel}
                     </span>
                   </div>
                 </div>
@@ -112,12 +114,14 @@ export default function ProfilePage({ onLogout, onUserUpdated }) {
                 <div><strong style={{ color: 'var(--fv-text-strong)' }}>Email:</strong> {profile.email}</div>
                 <div><strong style={{ color: 'var(--fv-text-strong)' }}>Kontak / WhatsApp:</strong> {profile.contact || '-'}</div>
                 <div>
-                  <strong style={{ color: 'var(--fv-text-strong)' }}>{isProvider ? 'Bio & keahlian:' : 'Profil:'}</strong>{' '}
-                  {profile.bio || (isProvider ? 'Penyedia jasa profesional SkillMart' : 'Pelanggan terdaftar SkillMart')}
+                  <strong style={{ color: 'var(--fv-text-strong)' }}>{isAdmin ? 'Peran / Bio:' : isProvider ? 'Bio & keahlian:' : 'Profil:'}</strong>{' '}
+                  {profile.bio || (isAdmin ? 'Administrator Platform SkillMart' : isProvider ? 'Penyedia jasa profesional SkillMart' : 'Pelanggan terdaftar SkillMart')}
                 </div>
                 <div>
                   <strong style={{ color: 'var(--fv-text-strong)' }}>Status keanggotaan:</strong>{' '}
-                  {profile.isPremium
+                  {isAdmin
+                    ? 'Akses Penuh Administrator Platform'
+                    : profile.isPremium
                     ? `${isProvider ? 'Seller PRO' : 'Member VIP'} (${profile.premiumPlan}) — aktif hingga ${new Date(profile.premiumUntil).toLocaleDateString('id-ID')}`
                     : 'Akun reguler (Gratis)'}
                 </div>
@@ -125,7 +129,20 @@ export default function ProfilePage({ onLogout, onUserUpdated }) {
             </div>
           </div>
 
-          {/* SkillMart Pro Upgrade Card (Matching Fiverr Pro Accent) */}
+          {/* Panel khusus Admin atau Kartu Upgrade PRO/VIP untuk Pelanggan/Penyedia */}
+          {isAdmin ? (
+            <div className="card card-padded" style={{ borderColor: 'var(--fv-accent)', background: 'var(--fv-card)' }}>
+              <span className="badge badge-pro" style={{ marginBottom: 8 }}>
+                Akses Administrator Aktif
+              </span>
+              <h3 style={{ fontSize: '1.35rem', fontWeight: 700, color: 'var(--fv-text-strong)', marginBottom: 6 }}>
+                Panel Kontrol Platform SkillMart
+              </h3>
+              <p className="muted" style={{ lineHeight: 1.6 }}>
+                Akun ini memiliki hak akses penuh untuk melihat seluruh pesanan, memantau ringkasan pendapatan komisi transaksi (10%/5%) &amp; langganan PRO/VIP di menu <strong>Semua Pesanan</strong>, serta mengelola kategori dan layanan jasa di menu <strong>Jelajahi Jasa</strong>.
+              </p>
+            </div>
+          ) : (
           <div className="card card-padded" style={{ borderColor: 'var(--fv-accent)', background: 'var(--fv-card)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
               <div>
@@ -210,6 +227,7 @@ export default function ProfilePage({ onLogout, onUserUpdated }) {
                 : `Upgrade ke ${isProvider ? 'Seller PRO' : 'Member VIP'} (Rp${planAmount.toLocaleString('id-ID')})`}
             </button>
           </div>
+          )}
         </div>
       )}
     </div>

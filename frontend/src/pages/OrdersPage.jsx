@@ -44,6 +44,7 @@ export default function OrdersPage({ user }) {
   const [payMethod, setPayMethod] = useState('QRIS SkillMart');
 
   const isProviderUser = user?.role === 'penyedia';
+  const isAdminUser = user?.role === 'admin';
 
   const loadOrders = async () => {
     setLoading(true);
@@ -168,10 +169,12 @@ export default function OrdersPage({ user }) {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 16, marginBottom: 20 }}>
         <div>
           <h1 style={{ fontSize: '1.85rem', fontWeight: 700, color: 'var(--fv-text-strong)', letterSpacing: '-0.02em' }}>
-            {isProviderUser ? 'Kelola pesanan masuk' : 'Pesanan saya'}
+            {isAdminUser ? 'Semua pesanan & pendapatan SkillMart' : isProviderUser ? 'Kelola pesanan masuk' : 'Pesanan saya'}
           </h1>
           <p className="muted" style={{ marginTop: 4 }}>
-            {isProviderUser
+            {isAdminUser
+              ? 'Pantau seluruh transaksi Escrow, komisi platform (10%/5%), dan pendapatan langganan PRO/VIP.'
+              : isProviderUser
               ? 'Pantau pesanan pelanggan yang masuk dan perbarui progres pengerjaan.'
               : 'Lakukan pembayaran ke Escrow SkillMart, pantau progres, dan berikan ulasan.'}
           </p>
