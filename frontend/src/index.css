@@ -1873,18 +1873,21 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
   .auth-form-panel { border-left: none; padding: 24px 18px 80px; }
 
   /* Mobile Orders overflow & clipping fixes */
-  .orders-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .orders-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; width: 100%; }
   .orders-layout > *,
   .orders-layout .card,
   .orders-layout .card-padded,
   .order-list-item,
-  .order-list-item > div { min-width: 0; max-width: 100%; }
+  .order-list-item > div { min-width: 0; max-width: 100%; box-sizing: border-box; }
+  .order-list-item { width: 100%; overflow: hidden; }
+  .order-thumb { width: 52px; height: 52px; }
   .card-padded { padding: 16px; }
   .order-price-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   .fv-tabs { gap: 16px; max-width: 100%; }
   .orders-layout h2,
   .orders-layout p,
   .orders-layout strong { overflow-wrap: anywhere; }
+  .orders-layout .badge { max-width: 100%; white-space: normal; word-break: break-word; }
 
   .fv-footer-cols { grid-template-columns: 1fr; }
   .fv-footer-inner { padding: 36px 16px 24px; }

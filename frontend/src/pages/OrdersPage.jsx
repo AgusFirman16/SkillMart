@@ -242,7 +242,7 @@ export default function OrdersPage({ user }) {
         </div>
       ) : (
         <div className="orders-layout">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0, width: '100%' }}>
             {filteredOrders.map((ord) => {
               const media = resolveServiceMedia(ord.service);
               const active = selectedOrder?._id === ord._id;
@@ -257,12 +257,25 @@ export default function OrdersPage({ user }) {
                   }}
                 >
                   <img src={media.main} alt={ord.service?.title} className="order-thumb" />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, fontSize: '0.75rem' }}>
+                  <div style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, fontSize: '0.75rem' }}>
                       <span className="muted">#{ord._id.slice(-6).toUpperCase()}</span>
                       <span className={`badge ${getBadgeClass(ord.status)}`}>{ord.status}</span>
                     </div>
-                    <div style={{ fontWeight: 700, color: 'var(--fv-text-strong)', fontSize: '0.94rem', marginTop: 3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <div
+                      style={{
+                        fontWeight: 700,
+                        color: 'var(--fv-text-strong)',
+                        fontSize: '0.94rem',
+                        lineHeight: 1.35,
+                        marginTop: 4,
+                        display: '-webkit-box',
+                        WebkitLineClamp: 2,
+                        WebkitBoxOrient: 'vertical',
+                        overflow: 'hidden',
+                        overflowWrap: 'anywhere',
+                      }}
+                    >
                       {ord.service?.title || 'Layanan Jasa'}
                     </div>
                     <div style={{ fontSize: '0.78rem', color: 'var(--fv-muted)', marginTop: 2 }}>
@@ -286,10 +299,10 @@ export default function OrdersPage({ user }) {
             const isProviderOfThisOrder = checkIsProviderOfOrder(selectedOrder, user);
 
             return (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0, width: '100%' }}>
                 <div className="card card-padded">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
-                    <div>
+                    <div style={{ minWidth: 0, flex: '1 1 220px' }}>
                       <span className="muted" style={{ fontSize: '0.8rem' }}>
                         Pesanan #{selectedOrder._id.slice(-6).toUpperCase()}
                       </span>
